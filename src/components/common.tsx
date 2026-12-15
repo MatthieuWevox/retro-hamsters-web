@@ -1,0 +1,109 @@
+import { useEffect, useRef, type ReactNode } from 'react'
+import type { Color, MapSize, Player } from '../../shared/contract'
+
+export const colors: Record<Color, string> = {
+  red: '#ff475b',
+  blue: '#4c95ff',
+  green: '#50eb90',
+  white: '#fff8e4',
+  black: '#191527',
+  yellow: '#ffd332',
+  orange: '#ff862d',
+}
+export const names: Record<Color, string> = {
+  red: 'Rouge',
+  blue: 'Bleu',
+  green: 'Vert',
+  white: 'Blanc',
+  black: 'Noir',
+  yellow: 'Jaune',
+  orange: 'Orange',
+}
+export const sizes: Record<MapSize, string> = {
+  small: 'Petite',
+  medium: 'Moyenne',
+  large: 'Grande',
+  giant: 'Géante',
+}
+export function Badge({ player }: { player: Player }) {
+  return (
+    <span
+      className="badge"
+      aria-label={'Équipe ' + player.seat + ', ' + names[player.color]}
+      style={{ background: colors[player.color], color: player.color === 'black' ? 'white' : '#1d1036' }}
+    >
+      {player.seat}
+    </span>
+  )
+}
+export function Modal({
+  title,
+  children,
+  close,
+}: {
+  title: string
+  children: ReactNode
+  close: () => void
+}) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const dialog = ref.current!
+    dialog.showModal()
+    dialog.querySelector('input')?.focus()
+    return () => dialog.close()
+  }, [])
+  return (
+    <dialog
+      ref={ref}
+      aria-label={title}
+      onCancel={(e) => {
+        e.preventDefault()
+        close()
+      }}
+      className="panel modal"
+    >
+      <div className="row heading">
+        <h2>{title}</h2>
+        <button className="icon-btn" type="button" aria-label="Fermer" onClick={close}>
+          ×
+        </button>
+      </div>
+      {children}
+    </dialog>
+  )
+}
+
+export function Digits({
+  id = false,
+  label,
+  value,
+  change,
+  optional = false,
+  hidden = false,
+}: {
+  id?: boolean
+  label: string
+  value: string
+  change: (v: string) => void
+  optional?: boolean
+  hidden?: boolean
+}) {
+  const n = id ? 6 : 4
+  return (
+    <label className="field">
+      {label}
+      <input
+        required={!optional}
+        inputMode="numeric"
+        autoComplete="off"
+        type={hidden ? 'password' : 'text'}
+        value={value}
+        onChange={(e) => change(e.target.value.replace(/[^0-9]/g, '').slice(0, n))}
+        pattern={'[0-9]{' + n + '}'}
+        maxLength={n}
+        minLength={n}
+        placeholder={id ? '000000' : '0000'}
+      />
+    </label>
+  )
+}

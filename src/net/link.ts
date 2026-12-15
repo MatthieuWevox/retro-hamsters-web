@@ -1,0 +1,307 @@
+import type {
+  Ack,
+  Action,
+  ActionAck,
+  Admission,
+  EditPlayer,
+  EditSettings,
+  FxEvent,
+  GameEvent,
+  PrivateCode,
+  Social,
+  SocialEvent,
+  State,
+} from '../../shared/contract'
+import { remember, request, RequestError } from './http'
+import { Replica } from './replica'
+
+type WithoutIds<T> = T extends Action ? Omit<T, 'turnId' | 'commandId'> : never
+export type Intent = WithoutIds<Action>
+type View = {
+  session: Admission
+  state?: State
+  privateCode?: string
+  stream: 'connecting' | 'lost' | 'live'
+  offline: boolean
+  offset: number
+  notice?: string
+  message?: SocialEvent
+  change?: GameEvent
+  effect?: FxEvent
+}
+
+function commandId() {
+  return Array.from(crypto.getRandomValues(new Uint32Array(4)), (x) =>
+    x.toString(16).padStart(8, '0'),
+  ).join('')
+}
+
+export class Link {
+  private view: View
+  private subscribers = new Set<() => void>()
+  private replica: Replica
+  private socket?: WebSocket
+  private closed = false
+  private resuming = false
+  private needsResume = false
+  private syncing = false
+  private repeatSync = false
+  private heartbeatTimer?: number
+  private reconnectTimer?: number
+  private dismissTimer?: number
+  private fx?: FxEvent
+  private undoTimer?: number
+
+  constructor(
+    session: Admission,
+    private exit: (notice?: string) => void,
+  ) {
+    this.view = {
+      session,
+      stream: 'connecting',
+      offline: false,
+      offset: 0,
+      privateCode: session.role === 'player' ? session.password : undefined,
+    }
+    this.replica = new Replica(session.instanceId, (state, event) => {
+      const isHost = state.phase === 'lobby' && state.host === this.view.session.seat
+      this.update({
+        state,
+        change: event,
+        effect: this.fx?.revision === event?.revision ? this.fx : undefined,
+        privateCode: isHost ? this.view.privateCode : undefined,
+        offset: state.serverTime - Date.now(),
+      })
+      if (isHost && !this.view.privateCode) void this.code()
+    })
+  }
+  get = () => this.view
+  subscribe = (notify: () => void) => {
+    this.subscribers.add(notify)
+    return () => {
+      this.subscribers.delete(notify)
+    }
+  }
+  private update(patch: Partial<View>) {
+    if (this.closed) return
+    this.view = { ...this.view, ...patch }
+    this.subscribers.forEach((cb) => cb())
+  }
+  notify = (notice: string) => {
+    this.update({ notice })
+    clearTimeout(this.dismissTimer)
+    this.dismissTimer = window.setTimeout(() => this.update({ notice: undefined }), 4500)
+  }
+  private call<T>(suffix: string, method = 'POST', data?: unknown) {
+    const { gameId, token } = this.view.session
+    return request<T>('/' + gameId + '/' + suffix, method, data, token)
+  }
+  private handle(error: unknown) {
+    if (this.closed || this.resuming) return
+    if (error instanceof RequestError) {
+      switch (error.code) {
+        case 'SESSION_AWAY':
+          void this.resume()
+          return
+        case 'SESSION_INVALID':
+        case 'GAME_NOT_FOUND':
+          this.stop(error.message)
+          return
+        case 'UNAVAILABLE':
+          this.update({ offline: true })
+          return
+      }
+    }
+    this.notify(error instanceof Error ? error.message : 'Erreur de communication.')
+  }
+  private async code() {
+    try {
+      const data = await this.call<PrivateCode>('code', 'GET')
+      if (this.view.state?.phase === 'lobby') this.update({ privateCode: data.password })
+    } catch (error) {
+      this.handle(error)
+    }
+  }
+
+  start(restore = false) {
+    remember(this.view.session)
+    this.heartbeatTimer = window.setInterval(() => this.pulse(), 5000)
+    window.addEventListener('online', this.pulse)
+    document.addEventListener('visibilitychange', this.visible)
+    if (restore) void this.resume()
+    else {
+      this.connect()
+      void this.sync()
+    }
+  }
+  private visible = () => {
+    if (!document.hidden) {
+      void this.pulse()
+      void this.sync()
+    }
+  }
+  private pulse = async () => {
+    if (this.closed || this.resuming) return
+    if (this.needsResume) return void this.resume()
+    try {
+      const wasOffline = this.view.offline
+      const sent = Date.now()
+      const ack = await this.call<Ack>('heartbeat')
+      if (ack.instanceId !== this.view.session.instanceId) return this.stop('La partie a été remplacée.')
+      this.update({ offline: false, offset: ack.serverTime - Math.round((sent + Date.now()) / 2) })
+      if (wasOffline || ack.revision > (this.view.state?.revision ?? 0)) void this.sync()
+    } catch (error) {
+      this.handle(error)
+    }
+  }
+  private async resume() {
+    if (this.closed || this.resuming) return
+    this.resuming = this.needsResume = true
+    this.unplug()
+    try {
+      const session = await this.call<Admission>('resume')
+      if (this.closed) return
+      remember(session)
+      this.update({ session, offline: false, stream: 'connecting' })
+      this.needsResume = false
+      this.connect()
+    } catch (error) {
+      this.resuming = false
+      this.handle(error)
+      return
+    } finally {
+      this.resuming = false
+    }
+    void this.sync()
+  }
+  private async sync() {
+    if (this.closed || this.resuming || this.needsResume) return
+    if (this.syncing) {
+      this.repeatSync = true
+      return
+    }
+    this.syncing = true
+    this.replica.begin()
+    try {
+      const state = await this.call<State>('state', 'GET')
+      if (!this.replica.install(state)) this.repeatSync = true
+      this.update({ offline: false })
+    } catch (error) {
+      this.handle(error)
+    } finally {
+      this.syncing = false
+      if (this.repeatSync) {
+        this.repeatSync = false
+        window.setTimeout(() => this.sync(), 50)
+      }
+    }
+  }
+  private unplug() {
+    clearTimeout(this.reconnectTimer)
+    if (this.socket) {
+      this.socket.onclose = null
+      this.socket.onmessage = null
+      this.socket.close()
+      this.socket = undefined
+    }
+  }
+  private connect() {
+    if (this.closed) return
+    this.unplug()
+    const ws = new WebSocket(
+      (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/stream',
+    )
+    this.socket = ws
+    ws.onopen = () => {
+      const { gameId, token } = this.view.session
+      ws.send(JSON.stringify({ gameId, token }))
+    }
+    ws.onclose = (e) => {
+      if (this.closed) return
+      this.update({ stream: 'lost' })
+      if (e.code === 4403) {
+        void this.resume()
+        return
+      }
+      if (e.code === 4401) void this.pulse()
+      this.reconnectTimer = window.setTimeout(() => this.connect(), 1800)
+    }
+    ws.onmessage = (e) => {
+      const event: GameEvent | FxEvent | SocialEvent | { type: 'subscribed' } | { type: 'offline' } =
+        JSON.parse(e.data)
+      if (event.type === 'subscribed') {
+        this.update({ stream: 'live' })
+        void this.sync()
+      } else if (event.type === 'offline') this.update({ stream: 'lost' })
+      else if (event.instanceId === this.view.session.instanceId) {
+        if (event.type === 'trajectory') this.fx = event
+        else if (event.type === 'social') {
+          this.update({ message: event })
+          clearTimeout(this.undoTimer)
+          this.undoTimer = window.setTimeout(() => this.update({ message: undefined }), 3800)
+        } else if (!this.replica.accept(event)) void this.sync()
+      }
+    }
+  }
+  private async send(path: string, body?: unknown, method = 'POST') {
+    if (this.closed || this.resuming) return false
+    try {
+      const ack = await this.call<Ack | ActionAck>(path, method, body)
+      // L'accusé n'est jamais appliqué. Un seul rattrapage si l'événement manque.
+      if (path !== 'social')
+        window.setTimeout(
+          () => {
+            if (ack.revision > (this.view.state?.revision ?? 0)) void this.sync()
+          },
+          this.view.stream === 'live' ? 350 : 0,
+        )
+      return true
+    } catch (error) {
+      this.handle(error)
+      if (error instanceof RequestError && error.code === 'STALE_TURN') void this.sync()
+      return false
+    }
+  }
+  me = (input: EditPlayer) => this.send('me', input, 'PATCH')
+  settings = async (input: EditSettings) => {
+    if (await this.send('settings', input, 'PATCH')) {
+      if (input.password) this.update({ privateCode: input.password })
+      return true
+    }
+    return false
+  }
+  launch = () => this.send('start')
+  social = (input: Social) => this.send('social', input)
+  act = (intent: Intent) => {
+    const turn = this.view.state?.turn
+    if (
+      !turn ||
+      this.view.offline ||
+      this.view.state?.phase !== 'playing' ||
+      turn.seat !== this.view.session.seat
+    )
+      return Promise.resolve(false)
+    return this.send('actions', { ...intent, turnId: turn.id, commandId: commandId() })
+  }
+  leave = async () => {
+    try {
+      await this.call('leave')
+    } catch {
+      /* Départ hors ligne, l'absence sera constatée par le serveur. */
+    }
+    this.stop()
+  }
+  stop(notice?: string) {
+    if (this.closed) return
+    this.closed = true
+    this.unplug()
+    clearInterval(this.heartbeatTimer)
+    clearTimeout(this.dismissTimer)
+    clearTimeout(this.undoTimer)
+    window.removeEventListener('online', this.pulse)
+    document.removeEventListener('visibilitychange', this.visible)
+    remember(null)
+    this.exit(notice)
+  }
+}
+export type LinkView = ReturnType<Link['get']>

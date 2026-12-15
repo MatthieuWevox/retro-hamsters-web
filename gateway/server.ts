@@ -1,0 +1,49 @@
+import Fastify from 'fastify'
+import fastifyStatic from '@fastify/static'
+import { resolve } from 'node:path'
+import { AdapterClient } from './adapter.js'
+import { streams } from './streams.js'
+
+export async function server(serveFiles = true) {
+  const app = Fastify({ logger: false, bodyLimit: 2048, requestTimeout: 10000 })
+  const client = new AdapterClient()
+  const close = streams(app.server, client)
+  app.addHook('onClose', async () => close())
+  app.addHook('onRequest', async (req, reply) => {
+    reply.header('X-Content-Type-Options', 'nosniff')
+    reply.header('Referrer-Policy', 'no-referrer')
+    reply.header(
+      'Content-Security-Policy',
+      "default-src 'self'; connect-src 'self' ws: wss:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; frame-ancestors 'none'; base-uri 'none'",
+    )
+    if (req.url.startsWith('/api/')) reply.header('Cache-Control', 'no-store')
+  })
+  app.route({
+    method: ['POST', 'PATCH', 'GET'],
+    url: '/api/v1/*',
+    async handler(req, reply) {
+      // Liste fermée. En particulier, /adapters et les en-têtes privés ne sont jamais relayés.
+      const path = req.url.slice('/api/v1'.length)
+      if (
+        !/^\/games(?:\/\d{6}\/(?:join|spectate|state|code|settings|me|start|actions|heartbeat|resume|leave|social))?$/.test(
+          path,
+        )
+      ) {
+        return reply
+          .code(404)
+          .send({ version: 1, error: { code: 'INVALID_REQUEST', message: 'Route inconnue.' } })
+      }
+      try {
+        const result = await client.forward(path, req.method, req.body, req.headers.authorization)
+        return reply.code(result.status).send(result.body)
+      } catch {
+        return reply
+          .code(503)
+          .send({ version: 1, error: { code: 'UNAVAILABLE', message: 'Serveur de jeu inaccessible.' } })
+      }
+    },
+  })
+  app.get('/health', async () => ({ ok: true }))
+  if (serveFiles) await app.register(fastifyStatic, { root: resolve('dist') })
+  return app
+}
