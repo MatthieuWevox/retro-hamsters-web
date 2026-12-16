@@ -6,6 +6,8 @@ Jouer à deux, trois ou quatre dans une chambre informatique des années 90. Le 
 
 ## Lancement
 
+Utiliser le serveur et les adaptateurs compatibles avec le protocole **2.0**. Cette révision change les commandes, les inventaires et la version des messages. Les sessions du protocole précédent ne sont pas reprises.
+
 Sur l’hôte, démarrer d’abord le [serveur de jeu](https://github.com/MatthieuWevox/retro-hamsters-server) de la même version avec `docker compose up --build` dans son propre dossier. Attendre la réponse `{"ok":true}` de [sa sonde](http://127.0.0.1:3100/health/ready).
 
 Depuis ce dépôt web avec Node.js 24 et npm, exécuter les deux commandes suivantes. Aucun fichier de configuration n’est nécessaire quand le serveur et la passerelle tournent sur le même hôte.
@@ -26,16 +28,19 @@ npm start
 1. **Créer** avec un pseudo. Communiquer l’ID de six chiffres et le code de quatre chiffres en privé. **Afficher** révèle le code au créateur, **Modifier** permet de le remplacer. Les zéros initiaux comptent.
 2. Sur le deuxième poste, **Rejoindre** avec son pseudo et les deux valeurs. Pour observer, choisir **Spectateur** et saisir l’ID, ainsi que le code si l’accès est privé. Le spectateur peut entrer en cours de jeu.
 3. Choisir la couleur de son équipe. Le créateur règle l’effectif commun (1 à 4), la carte et l’accès spectateur. Toute modification de taille ou d’effectif remet les confirmations à zéro. Tous les joueurs choisissent **Je suis prêt**, puis le créateur **Lancer la partie**.
-4. La flèche jaune marque le hamster actif. Chaque étiquette indique le numéro d’équipe puis le numéro de hamster. Un tour dure 60 secondes. Sélectionner l’objet, viser en cliquant sur le terrain ou en réglant l’angle, puis **Tirer**. Le pistolet ignore le vent. Les roquettes creusent le terrain et leur stock est commun à l’équipe. Un tir accepté clôt le tour. **Passer** le termine sans tir.
-5. Pour une première manche courte, choisir **Petite** et **1** hamster. Avancer vers le centre avec les flèches. Les deux départs sont à la même hauteur. Viser l’adversaire à l’horizontale et alterner les tirs. La dernière équipe vivante gagne.
+4. La flèche jaune marque le hamster actif. Chaque étiquette indique le numéro d’équipe puis le numéro de hamster. Un tour dure 60 secondes. Sélectionner l’objet, viser en cliquant sur le terrain ou en réglant l’angle, puis **Tirer**. Le **lance-roquettes** est sélectionné au début de chaque tour. Les roquettes et grenades sont illimitées. L’équipe partage **10 balles** de pistolet. Un tir au pistolet accepté dépense une balle, même s’il manque sa cible. Un tir accepté clôt le tour. **Passer** le termine sans tir.
+5. Pour une première manche courte, choisir **Petite** et **1** hamster. Avancer vers le centre avec les flèches. Le vent dévie les roquettes. Les grenades rebondissent deux fois au maximum. Seules les roquettes creusent le sol. La dernière équipe vivante gagne.
+
+**Sortir d’un terrier** — Un hamster peut commencer enfermé sous terre. Viser le plafond à 90° avec le lance-roquettes. L’explosion ouvre le toit, coûte des PV et termine le tour. Lorsque ce hamster rejoue, sauter vers le bord puis continuer le tour. Le jeu affiche un conseil à chaque étape.
 
 | Entrée | Effet |
 |---|---|
 | ← et → | Avancer à gauche ou à droite. Maintenir un bouton de déplacement pour marcher. |
+| Maj + ← ou Maj + → | Sauter à gauche ou à droite sans terminer le tour |
 | ↑ et ↓, clic ou toucher du terrain | Régler l’angle. Cliquer sur la cible règle aussi le sens. |
 | X | Inverser le sens |
-| 1 et 2 | Choisir le pistolet ou la roquette |
-| + et − | Ajuster la puissance de la roquette |
+| 1, 2 et 3 | Choisir le lance-roquettes, la grenade ou le pistolet |
+| + et − | Ajuster la puissance de la roquette ou de la grenade |
 | Espace | Tirer. Si un bouton a le focus clavier, Espace active ce bouton. |
 | F et V | Centrer le hamster actif ou revenir à la vue globale |
 | Bouton d’équipe | Repérer les survivants de cette équipe l’un après l’autre |
@@ -55,7 +60,7 @@ Copier [.env.example](.env.example) en `.env` uniquement pour changer les adress
 
 | Variable | Défaut | Usage |
 |---|---|---|
-| `API_URL` | `http://127.0.0.1:3100` | Origine du serveur HTTP, sans `/api/v1` |
+| `API_URL` | `http://127.0.0.1:3100` | Origine du serveur HTTP, sans `/api/v2` |
 | `REDIS_HOST` | `127.0.0.1` | Adresse du service Redis, côté Node |
 | `REDIS_PORT` | `6379` | Port de lecture Redis |
 | `WEB_HOST` | `0.0.0.0` | Interfaces d’écoute de `npm start`. Employer `127.0.0.1` pour jouer uniquement sur l’hôte. |
@@ -80,6 +85,8 @@ Pour Playwright, laisser l’API, Redis et le client démarrés. Le test utilise
 npm run test:e2e
 CAPTURES=/tmp/retro-hamsters npm run test:e2e -- duel
 ```
+
+Pour vérifier le scénario avec terrier, démarrer une pile de recette avec `GAME_SEED=5 docker compose up --build` et la probabilité par défaut de 30 %. Exécuter `RH_EXPECT_BURROW=1 CAPTURES=/tmp/retro-hamsters npm run test:e2e -- arsenal`. Ces tests contrôlent le retour à la surface, les animations sur plusieurs écrans, les réserves et la reprise de session.
 
 `WEB_URL` change l’origine testée. `RH_PEER_WEB_URL` permet au second navigateur du duel de prendre une autre adresse. `RH_PEER_WS` permet de piloter un second Chromium déjà lancé par un serveur Playwright de même version, via une connexion de contrôle privée. En l’absence de ces variables, les deux navigateurs sont lancés localement. Les captures sont facultatives, sans trace ni vidéo des formulaires remplis.
 

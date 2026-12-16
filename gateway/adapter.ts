@@ -5,7 +5,7 @@ interface Answer {
   status: number
   body: unknown
 }
-const base = '/api/v1'
+const base = '/api/v2'
 
 // L'inscription et l'accès Redis restent strictement côté Node.
 export class AdapterClient {
@@ -29,7 +29,16 @@ export class AdapterClient {
       },
       body: method === 'GET' ? undefined : JSON.stringify(body ?? {}),
     })
-    return { status: response.status, body: await response.json() }
+    const result = await response.json()
+    // PrivateCode est la seule réponse HTTP sans enveloppe. Ne relayer que le code privé
+    // pour le créateur du lobby, y compris après un transfert de la place d’hôte.
+    if (path.endsWith('/code') && response.status === 200) {
+      if (typeof result?.password !== 'string' || !/^\d{4}$/.test(result.password))
+        throw new Error('Code de partie invalide.')
+      return { status: 200, body: { password: result.password } }
+    }
+    if (result?.version !== 2) throw new Error('Version de protocole incompatible.')
+    return { status: response.status, body: result }
   }
   credentials() {
     this.registration ??= this.request('/adapters', 'POST', {})

@@ -5,10 +5,10 @@ import { Replica } from '../src/net/replica'
 
 // La réplique ne dépend que de l'instance et de la révision du contenu.
 const snapshot = (revision: number, instanceId = 'jeu-A') =>
-  ({ revision, instanceId, serverTime: 1000 + revision }) as State
+  ({ version: 2, revision, instanceId, serverTime: 1000 + revision }) as State
 const event = (revision: number, instanceId = 'jeu-A'): GameEvent => ({
   type: 'playerChanged',
-  version: 1,
+  version: 2,
   instanceId,
   revision,
   data: { state: snapshot(revision, instanceId) },
@@ -50,6 +50,16 @@ test('filtrage de deux instances et rejet de contenu incohérent', () => {
   assert(replica.install(snapshot(1)))
   assert(!replica.accept({ ...event(2), data: { state: snapshot(2, 'jeu-B') } }))
   assert(!replica.accept({ ...event(2), revision: 3 }))
+  assert(replica.accept(event(2)))
+  assert.deepEqual(output, ['get1', 'evt2'])
+})
+
+test('la réplique refuse un ancien inventaire reçu par HTTP ou dans une enveloppe v2', () => {
+  const { replica, output } = reader()
+  const legacy = { ...snapshot(2), version: 1 } as unknown as State
+  assert(replica.install(snapshot(1)))
+  assert(!replica.install(legacy))
+  assert(!replica.accept({ ...event(2), data: { state: legacy } }))
   assert(replica.accept(event(2)))
   assert.deepEqual(output, ['get1', 'evt2'])
 })

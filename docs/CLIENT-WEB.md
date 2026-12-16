@@ -18,6 +18,12 @@ La maquette sert de guide. Dessiner des boutons actifs, conserver un focus visib
 | Spectateur | Accès public par ID ou privé par ID et code. Vue plein écran. Aucun ordre de jeu, vote, chat ni réaction. Masquer le code de la partie. |
 | Fin | Afficher un résultat visible, identique pour tous, et un retour fonctionnel à l’accueil. |
 
+## Inventaire et déplacements
+
+Sélectionner le lance-roquettes au début du tour. Afficher les roquettes et les grenades illimitées et les dix balles de pistolet partagées par l’équipe. Désactiver le pistolet quand son stock est épuisé. Montrer la puissance pour les roquettes et les grenades et distinguer leurs trajectoires.
+
+Le hamster marche ou saute à gauche ou à droite. Afficher les terriers fermés, le plafond détruit par la roquette et le saut de sortie au tour suivant du hamster. Le client suit les positions et les changements de terrain envoyés par le serveur, y compris si une animation manque.
+
 ## Adaptateur et tests
 
 Un adaptateur gère plusieurs machines et plusieurs parties. Utiliser une session par joueur, un abonnement mutualisé par partie autorisée et une distribution contrôlée par navigateur. Purger les abonnements inutilisés. Limiter les files d’affichage, ignorer les images dépassées et demander un instantané à la reconnexion. Vérifier en test qu’un navigateur inscrit à A ne reçoit pas les événements privés de B.
