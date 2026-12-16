@@ -1,0 +1,43 @@
+{
+  "name": "retro-hamsters-web",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "npm run typecheck && vite build && tsc -p tsconfig.gateway.json",
+    "start": "npm run build && npm run serve",
+    "serve": "node build/gateway/index.js",
+    "dev": "tsx gateway/dev.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test test/*.test.ts",
+    "test:e2e": "playwright test",
+    "test:audience": "tsx --test checks/audience.integration.ts",
+    "test:recovery": "playwright test -c playwright.recovery.config.ts"
+  },
+  "dependencies": {
+    "@fastify/static": "^11.0.0",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource/pixelify-sans": "^5.3.1",
+    "fastify": "^5.12.10",
+    "ioredis": "^5.11.1",
+    "phaser": "^3.90.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "ws": "^8.23.2"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/ws": "^8.18.2",
+    "@vitejs/plugin-react": "^6.3.1",
+    "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
+    "typescript": "5.9",
+    "vite": "^8.4.4"
+  }
+}

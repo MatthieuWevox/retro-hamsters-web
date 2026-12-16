@@ -1,0 +1,342 @@
+/* Les petits chiffres en pixel art se confondent sur un projecteur. Réutiliser la police
+   des étiquettes du terrain sans modifier le dessin des titres ni charger une autre fonte. */
+@font-face {
+  font-family: 'Chiffres';
+  src: url('@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-600-normal.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+0030-0039;
+}
+:root {
+  font-family: 'IBM Plex Mono', monospace;
+  color: #fff4d7;
+  background: #120a26;
+  --gold: #ffcf24;
+  --mint: #54ffca;
+  --ink: #180e2f;
+  --violet: #452568;
+  --edge: #9170cb;
+  --title: 'Chiffres', 'Pixelify Sans', monospace;
+  color-scheme: dark;
+  font-synthesis: none;
+}
+* {
+  box-sizing: border-box;
+}
+body,
+p,
+h1,
+h2,
+fieldset,
+ul {
+  margin: 0;
+  padding: 0;
+}
+body {
+  min-width: 320px;
+}
+button,
+input {
+  color: inherit;
+  font: inherit;
+}
+button {
+  border: 2px solid #8161bb;
+  border-radius: 6px;
+  box-shadow: 0 3px #100924;
+  background: #382052;
+  padding: 0.55em 0.86em;
+  cursor: pointer;
+  font: 700 1.04em var(--title);
+}
+button:disabled,
+fieldset:disabled button {
+  cursor: default;
+  filter: saturate(0.6);
+  opacity: 0.58;
+}
+button:enabled:hover {
+  border-color: var(--mint);
+  color: var(--mint);
+}
+button:enabled:active {
+  translate: 0 2px;
+  box-shadow: none;
+}
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 3px;
+}
+button.primary {
+  color: #2c1030;
+  background: var(--gold);
+  border-color: #ffea71;
+  box-shadow:
+    0 4px #d27825,
+    0 6px var(--ink);
+}
+button.primary:enabled:hover {
+  color: #2c1030;
+  background: #ffe278;
+}
+button[aria-pressed='true'] {
+  color: var(--ink);
+  background: var(--mint);
+  border-color: #a6fff0;
+  opacity: 1;
+  filter: none;
+}
+h1,
+h2,
+strong {
+  font-family: var(--title);
+  line-height: 1.04;
+}
+h1,
+h2 {
+  color: var(--gold);
+}
+h2 {
+  font-size: 1.55em;
+}
+fieldset {
+  border: 0;
+}
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.65em;
+}
+.sr {
+  position: absolute;
+  overflow: hidden;
+  height: 1px;
+  width: 1px;
+  clip-path: inset(50%);
+}
+.home,
+.play,
+.lobby,
+.loading {
+  display: grid;
+  place-items: center;
+  min-height: 100svh;
+}
+.panel {
+  padding: 1.55em;
+  background: #251744;
+  color: inherit;
+  border: 3px solid #9473de;
+  border-radius: 13px;
+  box-shadow:
+    0 0 0 6px var(--ink),
+    0 12px 0 4px #100823,
+    inset 0 0 0 3px #50307b;
+}
+.modal {
+  margin: auto;
+  width: min(92vw, 450px);
+}
+.modal::backdrop {
+  background: #100829b8;
+  backdrop-filter: blur(4px);
+}
+.heading {
+  margin-bottom: 1.4em;
+}
+.icon-btn {
+  font-size: 1.3em;
+  padding: 0.1em 0.45em;
+}
+.field {
+  display: grid;
+  gap: 0.4em;
+  margin: 1em 0;
+}
+input:not([type='checkbox'], [type='range']) {
+  padding: 0.8em;
+  width: 100%;
+  border: 2px solid #725495;
+  background: #140d2d;
+  border-radius: 5px;
+  font: 600 1.05em 'IBM Plex Mono';
+}
+.wide {
+  width: 100%;
+  margin-top: 0.7em;
+}
+.warning,
+.urgent {
+  color: #ff8588;
+}
+.notice,
+.stream {
+  position: fixed;
+  left: 50%;
+  bottom: 2vh;
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: var(--gold);
+  border: 2px solid;
+  border-radius: 6px;
+  padding: 0.7em;
+  z-index: 10;
+}
+.stream {
+  bottom: auto;
+  top: 1em;
+  font-size: 0.82rem;
+}
+.options {
+  display: grid;
+  gap: 1em;
+}
+.badge {
+  font: 700 1.12em var(--title);
+  display: inline-grid;
+  place-items: center;
+  height: 1.75em;
+  aspect-ratio: 1;
+  border: 2px solid #fff9;
+  border-radius: 4px;
+}
+.icon {
+  width: 1em;
+  height: 1em;
+  flex: none;
+  vertical-align: -0.1em;
+}
+.icon.reversed {
+  transform: scaleX(-1);
+}
+.portrait {
+  width: 3.7em;
+  height: auto;
+  image-rendering: pixelated;
+  display: block;
+  flex: none;
+}
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45em;
+  line-height: 1.05;
+  transition:
+    background 0.12s,
+    border-color 0.12s,
+    translate 0.12s;
+}
+button.square {
+  height: 2.55em;
+  width: 2.55em;
+  padding: 0;
+  flex: none;
+}
+button[aria-pressed='true']:enabled:hover {
+  color: #291444;
+  background: #a5ffe9;
+}
+button.primary {
+  background: linear-gradient(#ffdf44 0 52%, #ffcb21 52%);
+  text-shadow: 0 1px #fff3a6;
+}
+.options label {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+}
+.options input {
+  width: 1.3em;
+  height: 1.3em;
+  accent-color: var(--mint);
+}
+.options h3 {
+  margin: 0.5em 0 0;
+  color: var(--gold);
+  font: 700 1.3em var(--title);
+}
+.options dl {
+  display: grid;
+  grid-template-columns: 6em 1fr;
+  gap: 0.5em;
+  font-size: 0.88em;
+  margin: 0;
+}
+.options dt {
+  color: var(--mint);
+}
+.options dd {
+  margin: 0;
+}
+.options p {
+  font-size: 0.86em;
+  color: #e5ccfa;
+}
+.chat {
+  position: relative;
+  display: flex;
+}
+.chat-panel {
+  position: absolute;
+  top: calc(100% + 1em);
+  right: 0;
+  width: 25em;
+  display: grid;
+  gap: 1em;
+  z-index: 4;
+  padding: 1em;
+}
+.emotes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5em;
+}
+.chat input {
+  min-width: 0;
+}
+.bubble {
+  position: absolute;
+  top: 16%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--ink);
+  border: 2px solid #8e63bd;
+  border-radius: 6px;
+  max-width: 60%;
+  padding: 0.55em 1em;
+  text-align: center;
+  z-index: 1;
+  overflow-wrap: anywhere;
+  box-shadow: 0 3px #10071f;
+}
+.bubble strong {
+  color: var(--mint);
+  margin-right: 0.5em;
+}
+:root[data-motion='off'] *,
+:root[data-motion='off'] *::before,
+:root[data-motion='off'] *::after {
+  transition: none !important;
+  animation: none !important;
+}
+/* Les alertes réseau ne masquent ni le compte à rebours, ni les commandes. */
+.alerts {
+  position: fixed;
+  inset: auto 0 0.7em;
+  display: grid;
+  justify-items: center;
+  gap: 0.35em;
+  pointer-events: none;
+  z-index: 10;
+}
+.alerts > * {
+  position: static;
+  transform: none;
+  text-align: center;
+}
+.play ~ .alerts {
+  inset: calc(50svh - min(19.8vw, 35.2svh)) 0 auto;
+}
