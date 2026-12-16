@@ -9,6 +9,24 @@ export async function server(serveFiles = true) {
   const client = new AdapterClient()
   const close = streams(app.server, client)
   app.addHook('preClose', async () => close())
+  // Ne jamais renvoyer un fragment de formulaire ni le détail d'une erreur de décodage.
+  app.setErrorHandler((error, _request, reply) => {
+    const status = (error as { statusCode?: number }).statusCode
+    if (status === 413)
+      return reply.code(413).send({
+        version: 1,
+        error: { code: 'TOO_LARGE', message: 'Corps de requête trop long.' },
+      })
+    if (status && status < 500)
+      return reply.code(400).send({
+        version: 1,
+        error: { code: 'INVALID_REQUEST', message: 'Format de requête invalide.' },
+      })
+    return reply.code(500).send({
+      version: 1,
+      error: { code: 'INTERNAL', message: 'Erreur de la passerelle.' },
+    })
+  })
   app.addHook('onRequest', async (req, reply) => {
     reply.header('X-Content-Type-Options', 'nosniff')
     reply.header('Referrer-Policy', 'no-referrer')

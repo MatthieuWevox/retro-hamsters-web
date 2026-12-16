@@ -14,6 +14,7 @@
     "typecheck": "tsc --noEmit",
     "test": "tsx --test test/*.test.ts",
     "test:e2e": "playwright test",
+    "test:audience": "tsx --test checks/audience.integration.ts",
     "test:recovery": "playwright test -c playwright.recovery.config.ts"
   },
   "dependencies": {

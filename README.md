@@ -83,6 +83,8 @@ CAPTURES=/tmp/retro-hamsters npm run test:e2e -- duel
 
 `WEB_URL` change l’origine testée. `RH_PEER_WEB_URL` permet au second navigateur du duel de prendre une autre adresse. `RH_PEER_WS` permet de piloter un second Chromium déjà lancé par un serveur Playwright de même version, via une connexion de contrôle privée. En l’absence de ces variables, les deux navigateurs sont lancés localement. Les captures sont facultatives, sans trace ni vidéo des formulaires remplis.
 
+Pour contrôler une arrivée groupée, lancer `npm run test:audience` sur une pile de recette disponible. Ce test Node ouvre de véritables WebSocket sur la passerelle, dans deux salles successives de 64 puis 32 observateurs. Il vérifie la réception du dernier changement, l’absence de messages sociaux côté spectateur et la révocation collective lors du passage en privé. Il effectue 96 admissions sur les 120 autorisées par minute pour une adresse source.
+
 ### Recette des interruptions
 
 Sur une pile **réservée aux tests** uniquement, après `npm run build`, fournir le répertoire du projet Compose temporaire. Cette suite arrête Redis, le redémarre, puis redémarre l’API. Toutes les parties de cette pile sont perdues. Elle vérifie aussi la reprise après redémarrage d’une passerelle indépendante.
