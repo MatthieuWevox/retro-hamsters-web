@@ -94,6 +94,27 @@ test('Égalité par élimination simultanée lors du dernier tour joué à l’�
   await b.close()
 })
 
+// Le pointeur vise le centre apparent du sprite en vue globale. La grille du terrain
+// fournit la position, sans accéder au code ou à la caméra de la scène.
+async function targetAt(
+  page: Page,
+  snapshot: Awaited<ReturnType<typeof state>>,
+  seat: number,
+  hamster: number,
+) {
+  const target = snapshot.players.find((p) => p.seat === seat)!.hamsters[hamster - 1]
+  expect(target.hp).toBeGreaterThan(0)
+  const stage = page.locator('.stage')
+  const bounds = (await stage.boundingBox())!
+  const scale = bounds.width / snapshot.terrain!.width
+  await stage.click({
+    position: {
+      x: (target.x + 0.5) * scale,
+      y: (target.y + 0.5 - snapshot.rules.height / 2) * scale,
+    },
+  })
+}
+
 test('Manche par défaut en 17 tours, visée à la souris, rotation des deux équipes et éliminations', async ({
   browser,
   page: a,
@@ -122,18 +143,7 @@ test('Manche par défaut en 17 tours, visée à la souris, rotation des deux éq
       await action(b, () => click(b, 'Passer'))
       continue
     }
-    const target = snapshot.players[current === a ? 1 : 0].hamsters[hamster - 1]
-    expect(target.hp).toBeGreaterThan(0)
-    // Positionner le pointeur sur le centre apparent du sprite, en vue globale.
-    const stage = current.locator('.stage')
-    const bounds = (await stage.boundingBox())!
-    const scale = bounds.width / snapshot.terrain!.width
-    await stage.click({
-      position: {
-        x: (target.x + 0.5) * scale,
-        y: (target.y + 0.5 - snapshot.rules.height / 2) * scale,
-      },
-    })
+    await targetAt(current, snapshot, current === a ? 2 : 1, hamster)
     if (index === 12) await shot(a, 'derniere-rotation')
     await action(current, () => click(current, 'Tirer'))
   }
@@ -149,4 +159,57 @@ test('Manche par défaut en 17 tours, visée à la souris, rotation des deux éq
   await shot(b, 'victoire-standard')
   for (const p of [a, b]) await click(p, 'Retour à l’accueil')
   await b.close()
+})
+
+test('Quatre joueurs voient la même victoire, les équipes éliminées passent leur tour', async ({
+  browser,
+  page,
+  baseURL,
+}) => {
+  await page.goto('/')
+  const invitation = await create(page)
+  const players = [page]
+  for (const name of ['Milo', 'Nina', 'Jo']) {
+    const client = await screen(browser, baseURL)
+    await join(client, invitation, name)
+    await expect(page.getByText(name, { exact: true })).toBeVisible()
+    players.push(client)
+  }
+  await click(page, 'Petite')
+  await click(page, '1')
+  await start(page, ...players.slice(1))
+  // Deux duels de voisins, suivis du face-à-face des deux équipes centrales.
+  // L'équipe 1 choisit de passer au premier tour. Les numéros restent stables.
+  const rounds = [
+    [1, 0],
+    [2, 1],
+    [3, 4],
+    [4, 3],
+    [1, 2],
+    [2, 1],
+    [3, 4],
+    [4, 3],
+    [1, 2],
+    [2, 1],
+    [3, 4],
+    [2, 3],
+  ]
+  for (const [index, [seat, target]] of rounds.entries()) {
+    const current = players[seat - 1]
+    await expect(current.getByTestId('active')).toContainText('À toi de jouer')
+    const snapshot = await state(current)
+    expect(snapshot.turn).toMatchObject({ seat, id: index + 1 })
+    if (target) await targetAt(current, snapshot, target, 1)
+    if (index === rounds.length - 1) await shot(current, 'finale-quatre')
+    await action(current, () => click(current, target ? 'Tirer' : 'Passer'))
+  }
+  for (const client of players) {
+    await expect(client.getByTestId('winner')).toHaveText('Victoire de Milo !')
+    const final = await state(client)
+    expect(final.players.map((p) => p.hamsters[0].hp)).toEqual([0, 20, 0, 0])
+    expect(final.turn?.id).toBe(rounds.length)
+  }
+  await shot(players[1], 'victoire-quatre')
+  await Promise.all(players.map((p) => click(p, 'Retour à l’accueil')))
+  await Promise.all(players.slice(1).map((p) => p.close()))
 })
