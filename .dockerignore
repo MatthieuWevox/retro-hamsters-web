@@ -1,0 +1,14 @@
+*
+!package.json
+!package-lock.json
+!tsconfig*.json
+!index.html
+!vite.config.ts
+!src/**
+!shared/**
+!gateway/**
+!public/**
+!docs/accueil-reference.png
+**/.env*
+**/*.pem
+**/*.key
