@@ -45,7 +45,7 @@ test('Deux parties actives sur une passerelle, aucun mélange de flux, chat et t
     expect(monitor.unsafe()).toBe(false)
   }
   expect(monitors[2].frames.some((event) => event.type === 'social')).toBe(false)
-  const forbidden = await a.request.post('/api/v1/adapters', { data: {} })
+  const forbidden = await a.request.post('/api/v2/adapters', { data: {} })
   expect(forbidden.status()).toBe(404)
   await Promise.all([b, c, d].map((p) => p.close()))
 })

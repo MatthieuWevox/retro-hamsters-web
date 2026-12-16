@@ -2,6 +2,7 @@ import { test, expect, chromium } from '@playwright/test'
 import { executablePath } from '../playwright.config'
 
 import { action, click, shot, state, frames, ready } from './tools'
+import { pistol, surface } from './surface'
 test('Deux navigateurs jouent chacun leur tour et voient le même vainqueur', async ({
   page: a,
   baseURL,
@@ -50,7 +51,8 @@ test('Deux navigateurs jouent chacun leur tour et voient le même vainqueur', as
       await expect(p.getByTestId('active')).toContainText('Léa')
     }
     await Promise.all([ready(a), ready(b)])
-    const before = await state(a)
+    const before = await surface(a, b)
+    const selectPistol = pistol(before)
     await action(a, () => click(a, 'Déplacer à droite'))
     expect((await state(b)).players[0].hamsters[0].x).toBeGreaterThan(before.players[0].hamsters[0].x)
     await a.waitForTimeout(650)
@@ -63,6 +65,7 @@ test('Deux navigateurs jouent chacun leur tour et voient le même vainqueur', as
         await action(b, () => click(b, 'Déplacer à gauche'))
         expect((await state(a)).players[1].hamsters[0].x).toBeLessThan(before.players[1].hamsters[0].x)
       }
+      await selectPistol(actor, i % 2 ? 1 : 2)
       await action(actor, () => click(actor, 'Tirer'))
       if (i < 4) await expect(actor.getByTestId('active')).not.toContainText(name)
     }
@@ -71,11 +74,15 @@ test('Deux navigateurs jouent chacun leur tour et voient le même vainqueur', as
     expect(endA.result).toEqual({ kind: 'winner', seat: 1, name: 'Léa' })
     expect(endB.result).toEqual(endA.result)
     expect(endA.players.map((p) => p.hamsters[0].hp)).toEqual([20, 0])
-    expect(endA.turn?.id).toBe(5)
+    expect(endA.players.map((p) => p.inventory.pistol)).toEqual([7, 8])
+    expect(endA.turn?.id).toBe(before.turn!.id + 4)
     expect(endA.revision).toBe(endB.revision)
     for (const feed of feeds) {
       expect(feed.unsafe()).toBe(false)
-      expect(feed.frames.filter((f) => f.type === 'actionResolved')).toHaveLength(7)
+      expect(feed.frames.every((f) => f.version === 2)).toBe(true)
+      expect(
+        feed.frames.filter((f) => f.type === 'actionResolved' && f.revision > before.revision),
+      ).toHaveLength(7)
       expect(feed.frames.filter((f) => f.type === 'finished')).toHaveLength(1)
     }
     await expect(a.getByRole('button', { name: 'Tirer' })).toBeDisabled()

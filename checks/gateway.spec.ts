@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { server } from '../gateway/server'
 import { action, click, create, join, ready, screen, start, state, leave, frames } from '../e2e/tools'
+import { surface } from '../e2e/surface'
 
 test('Deux adaptateurs distincts et redémarrage de la passerelle du joueur actif', async ({
   browser,
@@ -19,6 +20,7 @@ test('Deux adaptateurs distincts et redémarrage de la passerelle du joueur acti
     await click(a, '1')
     await click(a, 'Petite')
     await start(a, b)
+    await surface(a, b)
     await action(a, () => click(a, 'Déplacer à droite'))
     const before = await state(b)
     await gateway.close()
@@ -33,13 +35,18 @@ test('Deux adaptateurs distincts et redémarrage de la passerelle du joueur acti
     expect(after.revision).toBe(before.revision + 1)
     expect(after.players).toEqual(before.players)
     expect(after.terrain).toEqual(before.terrain)
+    await click(a, 'Pistolet')
     await action(a, () => click(a, 'Tirer'))
     await expect(b.getByTestId('active')).toContainText('Noé')
     await action(b, () => click(b, 'Passer'))
     await expect(a.getByTestId('active')).toContainText('Léa')
     expect(stream.unsafe()).toBe(false)
-    expect(stream.frames.filter((e) => e.type === 'turnChanged')).toHaveLength(2)
-    expect((await state(a)).players[1].hamsters[0].hp).toBe(60)
+    expect(
+      stream.frames.filter((e) => e.type === 'turnChanged' && e.revision > before.revision),
+    ).toHaveLength(2)
+    const final = await state(a)
+    expect(final.players[1].hamsters[0].hp).toBe(before.players[1].hamsters[0].hp - 40)
+    expect(final.players[0].inventory.pistol).toBe(9)
     await leave(b)
     await leave(a)
   } finally {

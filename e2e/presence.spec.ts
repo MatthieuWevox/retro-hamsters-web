@@ -107,7 +107,7 @@ test('Perte de la première réponse HTTP de reprise après rotation réelle du 
   expect(recovered.revision).toBe(before.revision + 1)
   expect(recovered.players).toEqual(before.players)
   expect(recovered.turn?.id).toBe(before.turn?.id)
-  expect(await a.evaluate(() => !JSON.parse(sessionStorage.getItem('rh.game.v1')!).resumeId)).toBe(true)
+  expect(await a.evaluate(() => !JSON.parse(sessionStorage.getItem('rh.game.v2')!).resumeId)).toBe(true)
   await action(a, () => click(a, 'Passer'))
   await expect(b.getByTestId('active')).toContainText('Camille')
   await leave(a)

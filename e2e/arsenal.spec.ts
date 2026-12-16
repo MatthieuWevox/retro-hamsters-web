@@ -1,0 +1,228 @@
+import { test, expect, type Page } from '@playwright/test'
+import {
+  action,
+  click,
+  create,
+  frames,
+  join,
+  leave,
+  ready,
+  screen,
+  shot,
+  start,
+  state,
+  watch,
+} from './tools'
+import { underground, openRoof } from './surface'
+
+const initialStock = { rocket: null, grenade: null, pistol: 10 }
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
+const active = (page: Page) => expect(page.getByTestId('active')).toContainText('À toi de jouer')
+
+// Observer les animations dès leur démarrage, y compris si une machine lente
+// n'a pas le temps de voir un attribut transitoire entre deux assertions.
+async function animations(page: Page) {
+  const stage = page.locator('.stage')
+  await expect(stage).toHaveAttribute('aria-busy', 'false')
+  const history = await stage.evaluateHandle((target) => {
+    const finished: string[] = []
+    new MutationObserver((changes) => {
+      for (const change of changes) if (change.oldValue) finished.push(change.oldValue)
+    }).observe(target, { attributeFilter: ['data-animation'], attributeOldValue: true })
+    return finished
+  })
+  return (name: string) => expect.poll(() => history.evaluate((seen) => [...seen])).toContain(name)
+}
+
+test('Dix balles partagées entre trois hamsters, inventaire après reconnexion et stock épuisé', async ({
+  browser,
+  page: a,
+  baseURL,
+}) => {
+  const b = await screen(browser, baseURL)
+  await a.goto('/')
+  const invite = await create(a)
+  await join(b, invite)
+  await start(a, b)
+  const before = await state(a)
+  expect(before.rules.defaultWeapon).toBe('rocket')
+  expect(before.players.map((p) => p.inventory)).toEqual([initialStock, initialStock])
+  const pistol = button(a, 'Pistolet')
+  const rocket = button(a, 'Lance-roquettes')
+  for (let i = 0; i < 10; i++) {
+    await active(a)
+    await expect(a.getByTestId('active')).toContainText('Hamster nº ' + (1 + (i % 3)))
+    await expect(rocket).toHaveAttribute('aria-pressed', 'true')
+    await expect(rocket).toContainText('∞')
+    await expect(button(a, 'Grenade')).toContainText('∞')
+    await expect(pistol).toContainText('×' + (10 - i))
+    await pistol.click()
+    await expect(a.getByLabel('Puissance')).toBeDisabled()
+    // Éviter les autres hamsters pour parcourir les dix tirs dans la même manche.
+    await a.getByLabel('Angle').fill('90')
+    await action(a, () => click(a, 'Tirer'))
+    await active(b)
+    const snapshot = await state(b)
+    expect(snapshot.players[0].inventory).toEqual({ ...initialStock, pistol: 9 - i })
+    expect(snapshot.players[1].inventory).toEqual(initialStock)
+    await action(b, () => click(b, 'Passer'))
+    if (i === 4) {
+      await active(a)
+      await a.reload()
+      await active(a)
+      await ready(a)
+    }
+  }
+  await active(a)
+  await expect(pistol).toContainText('×0')
+  await expect(pistol).toBeDisabled()
+  await a.keyboard.press('3')
+  await expect(rocket).toHaveAttribute('aria-pressed', 'true')
+  await shot(a, 'pistolet-vide')
+  await leave(a)
+  await leave(b)
+  await b.close()
+})
+
+test('Grenade sur les écrans du joueur, de l’adversaire et du spectateur', async ({
+  browser,
+  page: a,
+  baseURL,
+}) => {
+  const b = await screen(browser, baseURL)
+  const v = await screen(browser, baseURL)
+  const clients = [a, b, v]
+  const streams = clients.map(frames)
+  await a.goto('/')
+  const invite = await create(a)
+  await join(b, invite)
+  await click(a, 'Petite')
+  await click(a, '1')
+  await start(a, b)
+  await watch(v, invite.id)
+  await expect(v.locator('.watch-bar')).toContainText('×10')
+  await expect(v.locator('.watch-bar')).toContainText(/∞.*∞/)
+  await expect(button(v, 'Grenade')).toHaveCount(0)
+  await Promise.all(clients.map(ready))
+  const seen = await Promise.all(clients.map(animations))
+  const [actor, other] = underground(await state(a))?.seat === 1 ? [b, a] : [a, b]
+  if (actor === b) await action(a, () => click(a, 'Passer'))
+  await active(actor)
+  const before = await state(actor)
+  await click(actor, 'Grenade')
+  await expect(button(actor, 'Grenade')).toHaveAttribute('aria-pressed', 'true')
+  await actor.getByLabel('Angle').fill('-45')
+  await actor.getByLabel('Puissance').fill('48')
+  await shot(actor, 'grenade')
+  const { revision } = await action(actor, () => click(actor, 'Tirer'))
+  await expect(actor.getByTestId('active')).toContainText('Résolution')
+  await expect(button(actor, 'Tirer')).toBeDisabled()
+  await Promise.all(seen.map((check) => check('grenade')))
+  await active(other)
+  const after = await state(other)
+  expect(after.turn?.id).toBe(before.turn!.id + 1)
+  expect(after.terrain).toEqual(before.terrain)
+  expect(after.players.map((p) => p.inventory)).toEqual([initialStock, initialStock])
+  for (const [i, stream] of streams.entries()) {
+    const volley = stream.frames.filter((f) => f.revision === revision)
+    expect(volley.filter((f) => f.type === 'trajectory')).toHaveLength(1)
+    expect(volley.filter((f) => f.action?.kind === 'grenade')).toHaveLength(1)
+    expect((await state(clients[i])).terrain).toEqual(after.terrain)
+  }
+  await shot(actor, 'grenade-impact')
+  await leave(v)
+  await leave(a)
+  await leave(b)
+  await Promise.all([v.close(), b.close()])
+})
+
+test('Sortie du terrier au lance-roquettes et saut directionnel sans perdre son tour', async ({
+  browser,
+  page: a,
+  baseURL,
+}) => {
+  const b = await screen(browser, baseURL)
+  const feeds = [a, b].map(frames)
+  await a.goto('/')
+  const invite = await create(a)
+  await join(b, invite)
+  await click(a, 'Petite')
+  await click(a, '1')
+  await start(a, b)
+  const initial = await state(a)
+  const buried = underground(initial)
+  // GAME_SEED=5 côté serveur pour exiger le parcours complet sans hasard.
+  if (process.env.RH_EXPECT_BURROW === '1') expect(buried?.seat).toBe(1)
+  const [actor, other] = buried?.seat === 2 ? [b, a] : [a, b]
+  if (actor === b) await action(a, () => click(a, 'Passer'))
+  await active(actor)
+  const seen = await Promise.all([a, b].map(animations))
+  await expect(button(actor, 'Creuser')).toHaveCount(0)
+  await expect(button(other, 'Sauter à droite')).toBeDisabled()
+  if (buried) {
+    await shot(actor, 'terrier')
+    await click(actor, 'Centrer')
+    await shot(actor, 'terrier-zoom')
+    const { revision } = await openRoof(actor)
+    await active(other)
+    await Promise.all(seen.map((check) => check('rocket')))
+    const opened = await state(other)
+    expect(opened.terrain).not.toEqual(initial.terrain)
+    expect(underground(opened)).toBeUndefined()
+    expect(opened.players[buried.seat - 1].inventory).toEqual(initialStock)
+    for (const feed of feeds) {
+      const report = feed.frames.find((f) => f.revision === revision && f.action)?.action
+      expect(report?.kind).toBe('rocket')
+      expect(report?.changedRows.length).toBeGreaterThan(0)
+    }
+    await shot(actor, 'terrier-ouvert')
+    await action(other, () => click(other, 'Passer'))
+    await active(actor)
+  }
+  const before = await state(actor)
+  const index = before.turn!.seat - 1
+  const from = before.players[index].hamsters[0]
+  const direction = index === 0 ? 'droite' : 'gauche'
+  const jump = await action(actor, () => click(actor, 'Sauter à ' + direction))
+  await Promise.all(seen.map((check) => check('jump')))
+  for (const feed of feeds) {
+    const reports = feed.frames.filter((f) => f.revision === jump.revision && f.action)
+    expect(reports).toHaveLength(1)
+    expect(reports[0].action).toMatchObject({ kind: 'jump', from: { x: from.x, y: from.y } })
+  }
+  const after = await state(other)
+  const to = after.players[index].hamsters[0]
+  expect((to.x - from.x) * (index === 0 ? 1 : -1)).toBeGreaterThan(0)
+  if (buried) expect(to.y).toBeLessThan(from.y)
+  expect(after.terrain).toEqual(before.terrain)
+  expect(after.turn).toMatchObject({
+    id: before.turn!.id,
+    seat: before.turn!.seat,
+    deadline: before.turn!.deadline,
+  })
+  expect(after.players[index].inventory).toEqual(initialStock)
+  await active(actor)
+  if (buried) await click(actor, 'Vue globale')
+  await shot(actor, buried ? 'terrier-sortie' : 'saut')
+  await actor.reload()
+  await active(actor)
+  await ready(actor)
+  const resumed = await state(actor)
+  expect(resumed.players).toEqual(after.players)
+  expect(resumed.terrain).toEqual(after.terrain)
+  expect(resumed.turn?.id).toBe(after.turn?.id)
+  await action(actor, () => click(actor, 'Passer'))
+  await active(other)
+  const shortcut = actor === a ? 'Shift+ArrowLeft' : 'Shift+ArrowRight'
+  const keyboardJump = await action(other, () => other.keyboard.press(shortcut))
+  const result = await state(other)
+  expect(result.turn?.id).toBe(keyboardJump.turnId)
+  await expect
+    .poll(
+      () => feeds[0].frames.find((f) => f.revision === keyboardJump.revision && f.action)?.action?.kind,
+    )
+    .toBe('jump')
+  await leave(a)
+  await leave(b)
+  await b.close()
+})

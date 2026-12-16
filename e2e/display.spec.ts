@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { action, click, create, join, leave, screen, shot, start, state } from './tools'
+import { surface } from './surface'
 
 async function fits(page: Page) {
   const issues = await page.evaluate(() => {
@@ -61,11 +62,19 @@ test('Accueil au clavier, options locales, écran de projection, grandes cartes 
   await expect(a.getByRole('button', { name: 'Vue globale' })).toBeVisible()
   await a.keyboard.press('v')
   await a.keyboard.press('2')
+  await expect(a.getByRole('button', { name: 'Grenade' })).toHaveAttribute('aria-pressed', 'true')
   await a.keyboard.press('ArrowUp')
   await a.keyboard.press('Equal')
   await expect(a.getByLabel('Angle')).toHaveValue('1')
   await expect(a.getByLabel('Puissance')).toHaveValue('71')
   await a.keyboard.press('1')
+  await expect(a.getByRole('button', { name: 'Lance-roquettes' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await a.keyboard.press('3')
+  await expect(a.getByRole('button', { name: 'Pistolet' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(a.getByLabel('Puissance')).toBeDisabled()
   await action(a, () => a.keyboard.press('Space'))
   await expect(b.getByTestId('active')).toContainText('Camille')
   await expect(a.getByTestId('active')).toContainText('Camille')
@@ -112,16 +121,20 @@ test('Partie tactile en portrait, changement de tour puis pause sans débordemen
   await click(a, 'Petite')
   await click(a, '1')
   await start(a, b)
+  const initial = await surface(a, b)
   await shot(a, 'jeu-portrait')
   await fits(a)
   await a.getByRole('button', { name: 'Centrer' }).tap()
+  await a.getByRole('button', { name: 'Grenade' }).tap()
+  await expect(a.getByRole('button', { name: 'Grenade' })).toHaveAttribute('aria-pressed', 'true')
+  await shot(a, 'grenade-portrait')
   await a.getByRole('button', { name: 'Lance-roquettes' }).tap()
   await shot(a, 'zoom-portrait')
   await a.getByRole('button', { name: 'Pistolet' }).tap()
   await action(a, () => a.getByRole('button', { name: 'Déplacer à droite' }).tap())
   await action(a, () => a.getByRole('button', { name: 'Tirer' }).tap())
   await expect(b.getByTestId('active')).toContainText('Camille')
-  expect((await state(a)).players[1].hamsters[0].hp).toBe(60)
+  expect((await state(a)).players[1].hamsters[0].hp).toBe(initial.players[1].hamsters[0].hp - 40)
   await leave(b)
   await expect(a.locator('.pause')).toBeVisible()
   await fits(a)

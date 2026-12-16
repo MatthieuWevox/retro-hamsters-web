@@ -82,7 +82,7 @@ test('Spectateur public puis privé, flux privé filtré et commandes réellemen
   await expect(v.locator('.bubble')).toHaveCount(0)
   expect(monitor.frames.some((e) => e.type === 'social')).toBe(false)
   const blocked = await v.evaluate(async () => {
-    const { token, gameId } = JSON.parse(sessionStorage.getItem('rh.game.v1')!)
+    const { token, gameId } = JSON.parse(sessionStorage.getItem('rh.game.v2')!)
     const attempts: [string, unknown][] = [
       ['me', { ready: true }],
       ['settings', { hamsters: 2 }],
@@ -92,7 +92,7 @@ test('Spectateur public puis privé, flux privé filtré et commandes réellemen
     ]
     return Promise.all(
       attempts.map(async ([name, body]) => {
-        const res = await fetch('/api/v1/games/' + gameId + '/' + name, {
+        const res = await fetch('/api/v2/games/' + gameId + '/' + name, {
           method: ['me', 'settings'].includes(name) ? 'PATCH' : 'POST',
           headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token },
           body: JSON.stringify(body),

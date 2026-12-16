@@ -42,7 +42,7 @@ test('Coupure Redis pendant le tour, terrain relu par HTTP, reprise des flux pui
     expect(after.revision).toBe(before.revision + 2)
     expect(after.turn?.id).toBe(2)
     expect(after.players.every((p) => p.connected)).toBe(true)
-    expect(after.players[0].inventory.rocket).toBe(2)
+    expect(after.players[0].inventory).toEqual({ rocket: null, grenade: null, pistol: 10 })
     expect(after.terrain).not.toEqual(before.terrain)
     expect(stream.frames.some((frame) => frame.type === 'actionResolved')).toBe(false)
     // Attendre plus longtemps que le délai d'absence. Les battements restent indépendants.
@@ -56,11 +56,11 @@ test('Coupure Redis pendant le tour, terrain relu par HTTP, reprise des flux pui
   const recovered = await state(a)
   expect(recovered.terrain).toEqual((await state(b)).terrain)
   expect(recovered.terrain).not.toEqual(before.terrain)
-  expect(recovered.players[0].inventory.rocket).toBe(2)
+  expect(recovered.players[0].inventory).toEqual({ rocket: null, grenade: null, pistol: 10 })
   expect(recovered.revision).toBe(before.revision + 2)
   await click(b, 'Passer')
   await expect(a.getByTestId('active')).toContainText('Léa')
-  await expect(a.getByRole('button', { name: 'Lance-roquettes' })).toContainText('×2')
+  await expect(a.getByRole('button', { name: 'Lance-roquettes' })).toContainText('∞')
   await expect.poll(() => stream.frames.filter((f) => f.type === 'turnChanged').length).toBe(1)
   await shot(a, 'flux-retabli')
   expect(stream.unsafe()).toBe(false)
@@ -68,7 +68,7 @@ test('Coupure Redis pendant le tour, terrain relu par HTTP, reprise des flux pui
   for (const p of [a, b]) {
     await expect(p.locator('.poster')).toBeVisible({ timeout: 20000 })
     await expect(p.getByRole('alert')).toContainText(/redémarré/)
-    expect(await p.evaluate(() => sessionStorage.getItem('rh.game.v1') === null)).toBe(true)
+    expect(await p.evaluate(() => sessionStorage.getItem('rh.game.v2') === null)).toBe(true)
   }
   await shot(b, 'redemarrage')
   const next = await create(a)
