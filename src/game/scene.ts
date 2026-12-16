@@ -3,14 +3,13 @@ import type { FxEvent, GameEvent, State } from '../../shared/contract'
 import { preferences, sound } from '../sound'
 import room from '../art/bureau.png'
 import { GroundArt } from './ground'
-import { height, type Focus, viewport, shotViewport, width, TrackingCamera } from './coordinates'
+import { height, viewport, shotViewport, width, TrackingCamera } from './coordinates'
 import { burst, confetti, contacts, type Flight, stars, trajectory } from './effects'
 import { overview } from './overview'
 import { drawPieces, type AimView } from './pieces'
 
 export interface SceneView extends AimView {
   state: State
-  focus: Focus
   change?: GameEvent
   effect?: FxEvent
 }
@@ -25,6 +24,7 @@ export function mount(parent: HTMLElement, initial: SceneView, onPaint: (state: 
     private flight?: Flight
     private painted?: State
     private motion = preferences.motion
+    private narrow = false
     preload() {
       this.load.image('room', room)
     }
@@ -75,10 +75,14 @@ export function mount(parent: HTMLElement, initial: SceneView, onPaint: (state: 
     }
 
     update(time: number) {
-      if (!preferences.motion && !this.motion && this.current === view) return
+      const narrow = view.charge !== undefined && parent.clientWidth < 740
+      if (!preferences.motion && !this.motion && this.current === view && narrow === this.narrow) return
+      this.narrow = narrow
       this.motion = preferences.motion
       if (!this.motion) this.flight = undefined
       if (this.current !== view) this.receive(view, time)
+      // Une nouvelle charge peut commencer avant la fin du saut déjà validé.
+      if (view.charge !== undefined && this.flight?.action.kind === 'jump') this.flight = undefined
       const { state, focus } = view
       let visible = state
       const elapsed = this.flight
@@ -131,7 +135,11 @@ export function mount(parent: HTMLElement, initial: SceneView, onPaint: (state: 
         Math.round(visible.terrain!.width * camera.size),
         Math.round(visible.terrain!.height * camera.size),
       )
-      drawPieces(c, camera, visible, t, this.flight, view, this.ground.surface)
+      const charge = drawPieces(c, camera, visible, t, this.flight, view, this.ground.surface, narrow)
+      if (parent.dataset.charge !== charge?.toString()) {
+        if (charge === undefined) delete parent.dataset.charge
+        else parent.dataset.charge = String(charge)
+      }
       if (focus !== 'all' && !state.result) overview(c, visible, camera)
       if (this.flight) {
         trajectory(c, camera, this.flight, time)

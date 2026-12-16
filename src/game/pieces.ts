@@ -1,9 +1,10 @@
 import type { Hamster, Player, State } from '../../shared/contract'
 import { colors, sprite, type Pose } from '../art/hamster'
-import { numberOf, point, type Camera, width } from './coordinates'
+import { numberOf, point, type Camera, type Focus, width } from './coordinates'
 import { layoutLabels, type Anchor, type Label } from './labels'
 import { sample, type Flight } from './effects'
 import { item } from './items'
+import { chargeMeter, chargePlacement } from './charge'
 
 type Pen = CanvasRenderingContext2D
 const ink = '#150c2c'
@@ -13,6 +14,8 @@ export interface AimView {
   angle: number
   canAim: boolean
   weapon: keyof Player['inventory']
+  focus: Focus
+  charge?: number
 }
 
 type Tag = Anchor & { team: Player; unit: Hamster; head: number }
@@ -90,6 +93,7 @@ export function drawPieces(
   flight: Flight | undefined,
   aim: AimView,
   surface: Uint16Array,
+  narrow: boolean,
 ) {
   const { size } = camera
   const width = Math.round(10 * size)
@@ -230,10 +234,16 @@ export function drawPieces(
       c.fillRect(x, top + 30, 2, head - top - 31)
     }
   }
-  if (aiming && labels[0]?.active) reticle(c, camera, labels[0], aim, time, state.rules.height)
+  const target =
+    aiming && labels[0]?.active && reticle(c, camera, labels[0], aim, time, state.rules.height)
   const bob = Math.round(Math.sin(time * 0.006) * 4)
   for (const label of labels) pieceLabel(c, label, bob)
   for (const paint of losses) paint()
+  if (target && aim.charge !== undefined && aim.weapon !== 'pistol') {
+    const position = chargePlacement(camera, surface, labels, target, aim, narrow)
+    chargeMeter(c, position, aim.charge, state.rules[aim.weapon].maxPower)
+    return aim.charge
+  }
 }
 
 function reticle(
@@ -278,4 +288,5 @@ function reticle(
   }
   c.fillStyle = '#fff5cf'
   c.fillRect(x - 2, y - 2, 4, 4)
+  return { x, y }
 }
