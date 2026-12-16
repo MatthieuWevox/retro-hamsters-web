@@ -406,8 +406,67 @@ main.play {
 .power {
   width: 10%;
 }
-.inactive {
-  opacity: 0.45;
+.power-detail {
+  flex-direction: column;
+  justify-content: center;
+  font:
+    0.76em 'IBM Plex Mono',
+    monospace;
+  color: #f3e7ff;
+  white-space: nowrap;
+}
+.control-group .power-detail {
+  height: 3.75em;
+}
+.power-track {
+  width: 100%;
+  height: 1.24em;
+  padding: 0.15em;
+  background: #100829;
+  border-radius: 0.15em;
+  box-shadow: 0 0.12em #785399;
+  position: relative;
+}
+.power-track::after {
+  content: '';
+  position: absolute;
+  inset: 0.15em;
+  background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 0.15em), #100829 0 10%);
+}
+.power-track i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--mint) 0 30%, #c5f853 45%, #ffd634 66%, #ff9542 82%, #ff5361);
+}
+.touch-hint {
+  display: none;
+}
+@media (pointer: coarse) {
+  .key-hint {
+    display: none;
+  }
+  .touch-hint {
+    display: inline;
+  }
+}
+.power-track[aria-disabled='true'] {
+  opacity: 0.5;
+}
+.controls .fire {
+  width: 6.05em;
+  padding-inline: 0.3em;
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+.trigger .fire.charging,
+.trigger .fire.charging:hover {
+  background: linear-gradient(#7dffcc 0 52%, #48eeb9 52%);
+  border-color: #b6ffe8;
+  box-shadow:
+    0 0.14em #168d84,
+    0 0.25em var(--ink);
+  text-shadow: none;
+  translate: 0 2px;
 }
 .controls input {
   width: 100%;
@@ -700,6 +759,9 @@ main.play {
   .aim,
   .power {
     width: 100%;
+  }
+  .power-detail {
+    font-size: 0.88em;
   }
   .inventory {
     grid-column: span 6;

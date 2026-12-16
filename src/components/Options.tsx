@@ -58,10 +58,10 @@ export function Options({ spectator = false }: { spectator?: boolean }) {
             <dd>Se retourner</dd>
             <dt>1 · 2 · 3</dt>
             <dd>Lance-roquettes · Grenade · Pistolet</dd>
-            <dt>− +</dt>
-            <dd>Régler la puissance</dd>
             <dt>Espace</dt>
-            <dd>Tirer et terminer le tour</dd>
+            <dd>Maintenir pour charger, relâcher pour tirer. Le pistolet tire dès l’appui.</dd>
+            <dt>Échap</dt>
+            <dd>Annuler la charge</dd>
           </>
         )}
         <dt>V · F</dt>
@@ -70,8 +70,12 @@ export function Options({ spectator = false }: { spectator?: boolean }) {
       {!spectator && (
         <>
           <p>
-            La dernière équipe en vie gagne. Le pistolet a 10 balles par équipe. Roquettes et grenades
-            sont illimitées. Le vent dévie les roquettes. Les grenades rebondissent.
+            Maintiens aussi le bouton Tirer pour charger. Glisse hors du bouton pour annuler. La
+            puissance atteint son maximum en 1,5 s.
+          </p>
+          <p>
+            La dernière équipe en vie gagne. L’équipe a 10 balles de pistolet. Roquettes et grenades sont
+            illimitées. Le vent dévie les roquettes. Les grenades rebondissent.
           </p>
           <p>
             Seul le lance-roquettes creuse le sol. Dans un terrier, vise le plafond à 90° puis saute

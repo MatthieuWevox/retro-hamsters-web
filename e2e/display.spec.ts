@@ -127,7 +127,21 @@ test('Partie tactile en portrait, changement de tour puis pause sans débordemen
   await a.getByRole('button', { name: 'Centrer' }).tap()
   await a.getByRole('button', { name: 'Grenade' }).tap()
   await expect(a.getByRole('button', { name: 'Grenade' })).toHaveAttribute('aria-pressed', 'true')
+  // L'API tap() ne permet pas de garder le doigt posé entre deux images.
+  const touch = await a.context().newCDPSession(a)
+  const box = (await a.getByRole('button', { name: 'Tirer' }).boundingBox())!
+  const finger = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [finger] })
+  await expect(a.locator('.stage')).toHaveAttribute('data-charge', '100')
   await shot(a, 'grenade-portrait')
+  await touch.send('Input.dispatchTouchEvent', {
+    type: 'touchMove',
+    touchPoints: [{ ...finger, y: box.y - 40 }],
+  })
+  await expect(a.locator('.stage[data-charge]')).toHaveCount(0)
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  expect((await state(b)).revision).toBe(initial.revision)
+  await touch.detach()
   await a.getByRole('button', { name: 'Lance-roquettes' }).tap()
   await shot(a, 'zoom-portrait')
   await a.getByRole('button', { name: 'Pistolet' }).tap()

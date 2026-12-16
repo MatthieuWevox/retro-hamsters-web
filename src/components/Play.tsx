@@ -37,7 +37,7 @@ function Stage({
     }
   }, [onPaint])
   function target(e: PointerEvent<HTMLDivElement>) {
-    if (!view.canAim || e.button !== 0) return
+    if (!view.canAim || view.charge !== undefined || e.button !== 0) return
     const box = e.currentTarget.getBoundingClientRect()
     aim(
       aimAt(
@@ -234,12 +234,17 @@ export function Play({
   const [full, setFull] = useState(Boolean(document.fullscreenElement))
   const [aim, setAim] = useState<Aim>({ direction: 'right', angle: 0 })
   const [weapon, selectWeapon] = useState<keyof Player['inventory']>(state.rules.defaultWeapon)
+  const [charge, setCharge] = useState<number>()
   const [turnId, setTurnId] = useState(0)
   if (turnId !== turn.id) {
     setTurnId(turn.id)
+    setCharge(undefined)
     if (typeof focus === 'object') setFocus('all')
     selectWeapon(state.rules.defaultWeapon)
     setAim({ direction: active.x < state.terrain!.width / 2 ? 'right' : 'left', angle: 0 })
+  } else if (charge !== undefined && typeof focus === 'object') {
+    // Si on observait un autre hamster, suivre le tireur puis son tir.
+    setFocus('active')
   }
   useEffect(() => {
     const onFull = () => setFull(Boolean(document.fullscreenElement))
@@ -279,6 +284,7 @@ export function Play({
     weapon,
     focus,
     canAim: enabled,
+    charge: enabled ? charge : undefined,
     change: view.change,
     effect: view.effect,
   }
@@ -366,6 +372,9 @@ export function Play({
             <Controls
               key={turn.id}
               enabled={enabled}
+              connected={view.stream === 'live'}
+              charge={charge}
+              displayCharge={setCharge}
               link={link}
               state={state}
               team={team}
