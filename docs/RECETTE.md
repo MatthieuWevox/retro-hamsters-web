@@ -1,4 +1,34 @@
-# Recette du client web V1
+# Recette web · Arsenal et terriers
+
+## Parcours en images
+
+| Écran | Comportement observé |
+|---|---|
+| [Départ dans un terrier](recette/arsenal/terrier.png) | Le toit est fermé. Le lance-roquettes est sélectionné. Les roquettes et grenades sont illimitées et le pistolet possède dix balles. |
+| [Après le tir](recette/arsenal/terrier-ouvert.png) | Le toit a disparu. Le hamster est toujours dans le creux. Les deux écrans voient les mêmes cellules modifiées. |
+| [Saut de sortie](recette/arsenal/terrier-sortie.png) | Le hamster retrouve la surface avec 60 PV. Il peut encore jouer. Le tour et son échéance sont inchangés par le saut. |
+| [Grenade sur téléphone](recette/arsenal/grenade-portrait.png) | Les commandes de saut sont séparées de la marche. La sélection de la grenade permet de régler sa puissance. |
+| [Pistolet vide](recette/arsenal/pistolet-vide.png) | Les trois hamsters ont partagé les dix balles. L’objet est désactivé au clavier et à la souris. Les deux autres restent disponibles. |
+
+## Reproduire les essais
+
+1. Dans le dépôt du serveur compatible avec le protocole 2, démarrer une pile réservée aux tests avec `GAME_SEED=5 docker compose up --build -d --wait`. Conserver la fréquence par défaut de 30 %.
+2. Dans un clone propre du client, lancer `npm ci` et `npm start`. Attendre la passerelle, puis utiliser un autre terminal pour les tests.
+3. Exécuter `npm test` puis `RH_EXPECT_BURROW=1 CAPTURES=/tmp/retro-hamsters npm run test:e2e`. Avec la graine 5, le joueur 1 se trouve dans le terrier en duel sur petite carte. Le scénario vérifie la montée à droite.
+4. Pour inverser les rôles, redémarrer la pile serveur avec `GAME_SEED=2 BURROW_CHANCE=100 docker compose up -d --wait`. Dans le client, exécuter `npm run test:e2e -- arsenal -g 'Sortie du terrier'` sans imposer le joueur 1. Le joueur 2 doit remonter à gauche.
+5. Suivre la [procédure des interruptions](../README.md#recette-des-interruptions) uniquement sur une pile isolée.
+
+Les tests du client compilé ont utilisé Chromium avec la passerelle, le moteur, PostgreSQL et Redis réels. Les deux directions de sortie ont été contrôlées, y compris les animations et la reconnexion après le saut. Le duel utilise deux processus Chromium indépendants. Le scénario des grenades vérifie les événements reçus sur trois écrans, dont celui d’un spectateur. Les essais mobiles utilisent des fenêtres et des interactions tactiles émulées.
+
+Les 20 scénarios Playwright ont réussi après réinstallation du client depuis un clone propre. Ils incluent un duel jusqu’à la victoire avec départ souterrain, une égalité, une manche à trois hamsters par camp et une victoire à quatre joueurs. Le duel en surface a également été rejoué avec `BURROW_CHANCE=0`. Un second duel enregistré en sept tours a employé les trois objets et le saut. Les deux navigateurs ont vu Léa gagner avec 20 PV, contre 0 pour Hugo.
+
+Les 19 tests unitaires couvrent notamment les collisions du viseur et des étiquettes, le cadrage d’un saut, les contacts de la grenade et le filtrage des versions. La première recette a révélé un refus de la réponse `PrivateCode` lors du transfert d’hôte. Après correction, le nouvel hôte retrouve le code à quatre chiffres avec son zéro initial. Les deux tests de reprise après interruption et le test d’audience (64 puis 32 spectateurs) sont passés.
+
+---
+
+# Archive de la recette initiale · Protocole 1
+
+Les captures, stocks et résultats ci-dessous documentent l’ancienne interface.
 
 Essais du 16 décembre 2026 sous Linux, Chromium 156.0.8078.79 et Playwright 1.66.0. La passerelle et le client ont été installés ensemble dans un clone propre avec Node.js 24.22.3 et npm 11.19.1. L’API, Redis et PostgreSQL tournaient dans un projet Compose dédié. Les tests navigateur ont utilisé les formulaires, les boutons, le clavier et le terrain interactif. Les contrôles HTTP ont lu les états produits par le jeu.
 

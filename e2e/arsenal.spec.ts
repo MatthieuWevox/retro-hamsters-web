@@ -160,6 +160,7 @@ test('Sortie du terrier au lance-roquettes et saut directionnel sans perdre son 
   await expect(button(actor, 'Creuser')).toHaveCount(0)
   await expect(button(other, 'Sauter à droite')).toBeDisabled()
   if (buried) {
+    await expect(actor.locator('.burrow-hint')).toContainText('90°')
     await shot(actor, 'terrier')
     await click(actor, 'Centrer')
     await shot(actor, 'terrier-zoom')
@@ -175,9 +176,11 @@ test('Sortie du terrier au lance-roquettes et saut directionnel sans perdre son 
       expect(report?.kind).toBe('rocket')
       expect(report?.changedRows.length).toBeGreaterThan(0)
     }
-    await shot(actor, 'terrier-ouvert')
     await action(other, () => click(other, 'Passer'))
     await active(actor)
+    // La caméra suit le hamster actif. Revenir au fond du trou avant de capturer le toit ouvert.
+    await expect(actor.locator('.burrow-hint')).toContainText('saute')
+    await shot(actor, 'terrier-ouvert')
   }
   const before = await state(actor)
   const index = before.turn!.seat - 1
@@ -202,7 +205,10 @@ test('Sortie du terrier au lance-roquettes et saut directionnel sans perdre son 
   })
   expect(after.players[index].inventory).toEqual(initialStock)
   await active(actor)
-  if (buried) await click(actor, 'Vue globale')
+  if (buried) {
+    await expect(actor.locator('.burrow-hint')).toHaveCount(0)
+    await click(actor, 'Vue globale')
+  }
   await shot(actor, buried ? 'terrier-sortie' : 'saut')
   await actor.reload()
   await active(actor)
