@@ -78,8 +78,8 @@ export function Options({ spectator = false }: { spectator?: boolean }) {
             illimitées. Le vent dévie les roquettes. Les grenades rebondissent.
           </p>
           <p>
-            Seul le lance-roquettes creuse le sol. Dans un terrier, vise le plafond à 90° puis saute
-            quand ce hamster rejoue. L’explosion peut aussi te toucher.
+            Dans un terrier intact, vise le plafond à 90° et charge la roquette à 100 %. Saute au tour
+            suivant. Un tir trop proche te blesse aussi.
           </p>
         </>
       )}

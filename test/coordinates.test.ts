@@ -5,8 +5,31 @@ import { chargePlacement } from '../src/game/charge'
 import type { Geometry } from '../src/game/coordinates'
 import { aimAt, point, shotViewport, TrackingCamera, viewport, width } from '../src/game/coordinates'
 import { contacts, sample } from '../src/game/effects'
-import { solid } from '../src/game/ground'
+import { pitExit, solid } from '../src/game/ground'
 import { layoutLabels } from '../src/game/labels'
+
+test('le conseil de saut tient compte des deux limites du terrain et disparaît en surface', () => {
+  for (const [x, direction] of [
+    [5, 'right'],
+    [80, 'either'],
+    [154, 'left'],
+  ] as const) {
+    const terrain: Terrain = {
+      width: 160,
+      height: 3,
+      rows: [
+        [],
+        [
+          [0, x - 4],
+          [x + 5, 160 - x - 5],
+        ],
+        [[0, 160]],
+      ],
+    }
+    assert.equal(pitExit(terrain, { x, y: 2 }, 1, 11), direction)
+    assert.equal(pitExit(terrain, { x, y: 1 }, 1, 11), null)
+  }
+})
 
 function scene(w: number): Geometry {
   return {

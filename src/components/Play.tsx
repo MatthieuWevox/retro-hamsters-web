@@ -3,7 +3,7 @@ import type { Player, State } from '../../shared/contract'
 import type { Link, LinkView } from '../net/link'
 import type { mount, SceneView } from '../game/scene'
 import { aimAt, height, selected, type Focus, width } from '../game/coordinates'
-import { solid } from '../game/ground'
+import { pitExit, solid } from '../game/ground'
 import { Badge, colors, Modal, Portrait } from './common'
 import { Icon, Item } from './Icons'
 import { Controls, WatchBar, type Aim } from './Controls'
@@ -160,24 +160,24 @@ function BurrowHint({ state }: { state: State }) {
   const terrain = state.terrain!
   const { rules } = state
   const roof = terrain.rows.some((_, row) => row <= y - rules.height && solid(terrain, { x, y: row }))
-  // Après ouverture du plafond, les parois du puits peuvent encore bloquer la marche.
-  const wall = (side: number) =>
-    solid(terrain, { x: x + side * (rules.rocket.crater + 1), y: y - rules.climb })
-  if (!roof && !(wall(-1) && wall(1))) return null
+  const exit = pitExit(terrain, { x, y }, rules.climb, rules.rocket.crater)
+  if (!roof && !exit) return null
   return (
     <p className="burrow-hint hud-box" role="status">
       {roof ? (
         <>
           <Item weapon="rocket" />
           <span>
-            Vise le plafond à <b>90°</b> avec une roquette. Saute quand ce hamster rejoue.
+            Vise le plafond à <b>90°</b>. Charge la roquette à <b>100 %</b> pour sortir sans perdre de
+            PV.
           </span>
         </>
       ) : (
         <>
           <Icon name="jump" />
           <span>
-            Pour sortir du trou, <b>saute</b> à gauche ou à droite.
+            Pour sortir du trou, <b>saute</b>{' '}
+            {exit === 'left' ? 'à gauche' : exit === 'right' ? 'à droite' : 'à gauche ou à droite'}.
           </span>
         </>
       )}

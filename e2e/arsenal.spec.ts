@@ -244,11 +244,14 @@ test('Sortie du terrier à 100 PV en un seul saut au tour suivant', async ({
   const to = after.players[index].hamsters[0]
   expect((to.x - from.x) * (index === 0 ? 1 : -1)).toBeGreaterThan(0)
   if (buried) {
-    const roof = initial.terrain!.rows.findIndex((row) =>
-      row.some(([left, length]) => left <= buried.x && buried.x < left + length),
+    // Le toit dépasse du plateau. Vérifier le sol sous le hamster à l'arrivée,
+    // une fois la voûte supprimée, et la hauteur du plateau des deux joueurs.
+    const surface = after.terrain!.rows.findIndex((row) =>
+      row.some(([left, length]) => left <= to.x && to.x < left + length),
     )
     expect(after.revision).toBe(before.revision + 1)
-    expect(to.y).toBe(roof - 1)
+    expect(to.y).toBe(surface - 1)
+    expect(to.y).toBe(initial.players[1 - index].hamsters[0].y)
     await verifyHealth([a, b], buried.seat, 100)
     for (const page of [a, b]) await expect(page.getByTestId('active')).toContainText('100 PV')
   }

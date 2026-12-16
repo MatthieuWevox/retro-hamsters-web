@@ -7,6 +7,18 @@ export function solid(terrain: Terrain, { x, y }: Point) {
   return terrain.rows[y]?.some(([start, n]) => x >= start && x < start + n) ?? false
 }
 
+// Sonder les deux rebords au-delà du cratère, juste au-dessus d'une marche.
+// Au bord de la carte, seul un saut vers l'intérieur peut sortir du puits.
+export function pitExit(terrain: Terrain, { x, y }: Point, climb: number, crater: number) {
+  const left = x - crater - 1
+  const right = x + crater + 1
+  if (left >= 0 && !solid(terrain, { x: left, y: y - climb })) return null
+  if (right < terrain.width && !solid(terrain, { x: right, y: y - climb })) return null
+  if (left < 0) return 'right'
+  if (right >= terrain.width) return 'left'
+  return 'either'
+}
+
 function randomStream(seed: number) {
   return (max: number) => {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
