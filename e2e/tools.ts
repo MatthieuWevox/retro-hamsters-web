@@ -1,0 +1,116 @@
+import { expect, type Browser, type Page } from '@playwright/test'
+import type { State } from '../shared/contract'
+
+export const click = (page: Page, name: string) =>
+  page.getByRole('button', { name, exact: true }).click()
+export async function shot(page: Page, name: string) {
+  if (process.env.CAPTURES) {
+    if (await page.locator('.stage').count()) {
+      await expect(page.locator('.stage')).toHaveAttribute('aria-busy', 'false')
+      // Laisser le panoramique de 225 ms achever la transition.
+      await page.waitForTimeout(300)
+    }
+    await page.evaluate(() => document.fonts.ready)
+    await page.evaluate(async () => {
+      await Promise.all(
+        document
+          .getAnimations()
+          .filter((a) => a.effect?.getTiming().iterations !== Infinity)
+          .map((a) => a.finished.catch(() => {})),
+      )
+    })
+    await page.mouse.move(1, 1)
+    await page.screenshot({ path: process.env.CAPTURES + '/' + name + '.png' })
+  }
+}
+export type Invite = { id: string; password: string }
+
+export async function screen(browser: Browser, baseURL: string | undefined) {
+  const page = await browser.newPage({ baseURL, viewport: { width: 1280, height: 720 } })
+  await page.goto('/')
+  return page
+}
+export async function ready(page: Page) {
+  await expect(page.locator('.stream')).toHaveCount(0, { timeout: 10000 })
+}
+export async function create(page: Page, name = 'Léa'): Promise<Invite> {
+  await click(page, 'Créer une partie')
+  await page.getByLabel('Ton pseudo').fill(name)
+  await page.getByRole('dialog').getByRole('button', { name: 'Créer une partie' }).click()
+  await click(page, 'Afficher')
+  const password = await page.getByTestId('password').innerText()
+  const id = await page.getByTestId('game-id').innerText()
+  await click(page, 'Masquer')
+  await ready(page)
+  return { id, password }
+}
+export async function join(page: Page, { id, password }: Invite, name = 'Hugo') {
+  await click(page, 'Rejoindre')
+  await page.getByLabel('Ton pseudo').fill(name)
+  await page.getByLabel('ID de partie').fill(id)
+  await page.getByLabel('Code de la partie').fill(password)
+  await page.getByRole('dialog').getByRole('button', { name: 'Rejoindre' }).click()
+}
+export async function watch(page: Page, id: string, password?: string) {
+  await click(page, 'Spectateur')
+  await page.getByLabel('ID de partie').fill(id)
+  if (password) await page.getByLabel('Code si accès privé').fill(password)
+  await click(page, 'Regarder')
+}
+export async function start(host: Page, ...others: Page[]) {
+  await expect(host.getByRole('button', { name: 'Lancer la partie' })).toBeDisabled()
+  await Promise.all(
+    [host, ...others].map(async (p) => {
+      await ready(p)
+      await click(p, 'Je suis prêt')
+    }),
+  )
+  await click(host, 'Lancer la partie')
+  await Promise.all(
+    [host, ...others].map((p) => expect(p.locator('.stage canvas')).toBeVisible({ timeout: 15000 })),
+  )
+}
+export async function leave(page: Page) {
+  await click(page, 'Quitter')
+  await click(page, 'Confirmer le départ')
+  await expect(page.locator('.poster')).toBeVisible()
+}
+export async function state(page: Page): Promise<State> {
+  return page.evaluate(async () => {
+    const { gameId, token } = JSON.parse(sessionStorage.getItem('rh.game.v1')!)
+    const response = await fetch('/api/v1/games/' + gameId + '/state', {
+      headers: { authorization: 'Bearer ' + token },
+    })
+    if (!response.ok) throw Error('État inaccessible')
+    return response.json()
+  })
+}
+export async function session(page: Page) {
+  return page.evaluate(
+    () => JSON.parse(sessionStorage.getItem('rh.game.v1') ?? 'null')?.instanceId as string,
+  )
+}
+export function frames(page: Page) {
+  const frames: { instanceId: string; type: string; revision: number }[] = []
+  let unsafe = false
+  page.on('websocket', (socket) => {
+    if (!socket.url().endsWith('/stream')) return
+    socket.on('framereceived', ({ payload }) => {
+      const text = payload.toString()
+      if (/"(?:adapterToken|redisPassword|token|password)"\s*:/.test(text)) unsafe = true
+      const { instanceId, type, revision } = JSON.parse(text)
+      if (instanceId) frames.push({ instanceId, type, revision })
+    })
+  })
+  return { frames, unsafe: () => unsafe }
+}
+
+export async function action(page: Page, play: () => Promise<void>) {
+  const response = page.waitForResponse(
+    (r) => r.request().method() === 'POST' && r.url().endsWith('/actions'),
+  )
+  await play()
+  const ack = await response
+  expect(ack.status()).toBe(200)
+  await ack.finished()
+}

@@ -1,20 +1,99 @@
-# Retro Hamsters · Client web
+# Retro Hamsters · Client web V1
 
 *Different hardware. Same chaos.*
 
-Client de référence pour jouer sur le réseau local et regarder une partie. Les commandes passent par l’API REST. L’adaptateur côté serveur web convertit les événements Redis en messages WebSocket pour les navigateurs.
+Jouer à deux, trois ou quatre dans une chambre informatique des années 90. Le client contient l’interface React, le plateau Phaser et la passerelle Node.js qui relie les navigateurs au service de jeu. Consulter les [captures et résultats de recette](docs/RECETTE.md).
 
-## Référence visuelle
+## Lancement
 
-![Deux hamsters devant un Minitel dans une chambre informatique des années 90](docs/accueil-reference.png)
+Sur l’hôte, démarrer d’abord le [serveur de jeu](https://github.com/MatthieuWevox/retro-hamsters-server) de la même version avec `docker compose up --build` dans son propre dossier. Attendre la réponse `{"ok":true}` de [sa sonde](http://127.0.0.1:3100/health/ready).
 
-La maquette guide la réalisation de l’écran d’accueil. Utiliser le slogan validé ci-dessus. Les boutons et textes de l’interface devront rester pilotables par le client.
+Depuis ce dépôt web avec Node.js 24 et npm, exécuter les deux commandes suivantes. Aucun fichier de configuration n’est nécessaire quand le serveur et la passerelle tournent sur le même hôte.
 
-## À lire
+```sh
+npm ci
+npm start
+```
 
-- [Instructions de développement](AGENTS.md)
-- [Parcours et rendu de la V1](docs/CLIENT-WEB.md)
-- [Spécifications de jeu dans le dépôt serveur](https://github.com/MatthieuWevox/retro-hamsters-server/blob/main/docs/Retro-Hamsters-V1.md)
-- [Protocole des adaptateurs](https://github.com/MatthieuWevox/retro-hamsters-protocol)
+`npm start` vérifie les types, construit les ressources locales et démarre la passerelle. Lors des lancements suivants, `npm run serve` réutilise la dernière compilation. Après installation et construction, les images, polices et sons restent disponibles hors Internet.
 
-Le client et sa passerelle restent à implémenter. La livraison devra inclure leur démarrage depuis un clone autonome, avec un exemple de connexion depuis un second poste.
+- Sur l’hôte, ouvrir [http://127.0.0.1:5173](http://127.0.0.1:5173).
+- Depuis un second poste, ouvrir `http://<IPv4-de-l’hôte>:5173`, par exemple `http://192.168.1.20:5173`. Utiliser l’adresse de la machine où tourne cette passerelle. Autoriser TCP 5173 depuis le réseau local de confiance. Les noms de services Docker restent internes.
+- Pour essayer sur un seul ordinateur, ouvrir deux profils de navigateur ou une fenêtre privée indépendante. Le jeton individuel est conservé dans `sessionStorage` pour retrouver la partie au rechargement de cet onglet.
+
+## Première partie
+
+1. **Créer** avec un pseudo. Communiquer l’ID de six chiffres et le code de quatre chiffres en privé. **Afficher** révèle le code au créateur, **Modifier** permet de le remplacer. Les zéros initiaux comptent.
+2. Sur le deuxième poste, **Rejoindre** avec son pseudo et les deux valeurs. Pour observer, choisir **Spectateur** et saisir l’ID, ainsi que le code si l’accès est privé. Le spectateur peut entrer en cours de jeu.
+3. Choisir la couleur de son équipe. Le créateur règle l’effectif commun (1 à 4), la carte et l’accès spectateur. Toute modification de taille ou d’effectif remet les confirmations à zéro. Tous les joueurs choisissent **Je suis prêt**, puis le créateur **Lancer la partie**.
+4. La flèche jaune marque le hamster actif. Chaque étiquette indique le numéro d’équipe puis le numéro de hamster. Un tour dure 60 secondes. Sélectionner l’objet, viser en cliquant sur le terrain ou en réglant l’angle, puis **Tirer**. Le pistolet ignore le vent. Les roquettes creusent le terrain et leur stock est commun à l’équipe. Un tir accepté clôt le tour. **Passer** le termine sans tir.
+5. Pour une première manche courte, choisir **Petite** et **1** hamster. Avancer vers le centre avec les flèches. Les deux départs sont à la même hauteur. Viser l’adversaire à l’horizontale et alterner les tirs. La dernière équipe vivante gagne.
+
+| Entrée | Effet |
+|---|---|
+| ← et → | Avancer à gauche ou à droite. Maintenir un bouton de déplacement pour marcher. |
+| ↑ et ↓, clic ou toucher du terrain | Régler l’angle. Cliquer sur la cible règle aussi le sens. |
+| X | Inverser le sens |
+| 1 et 2 | Choisir le pistolet ou la roquette |
+| + et − | Ajuster la puissance de la roquette |
+| Espace | Tirer. Si un bouton a le focus clavier, Espace active ce bouton. |
+| F et V | Centrer le hamster actif ou revenir à la vue globale |
+| Bouton d’équipe | Repérer les survivants de cette équipe l’un après l’autre |
+| Tab, Entrée et Échap | Parcourir, confirmer, fermer une fenêtre |
+
+Le mode rapproché affiche une vue d’ensemble avec le cadre de la caméra. Le menu **Options** et l’aide en jeu permettent de couper les sons et les animations. L’état reste jouable avec les animations désactivées. Le plein écran dépend de l’API du navigateur. Les joueurs peuvent échanger des messages et des réactions éphémères. Les spectateurs n’y ont pas accès.
+
+### Revenir après une coupure
+
+Une perte du flux temps réel déclenche une nouvelle souscription et une lecture HTTP. Les battements de présence continuent toutes les 5 secondes. En cas de perte du réseau du joueur pendant 15 secondes, la manche se fige au tour de la place absente. La reconnexion du même onglet reprend le tour si la place lui appartient encore.
+
+Pour remplacer un absent, choisir **Rejoindre**, saisir les accès de la partie puis confirmer le nom proposé. Le remplaçant garde le pseudo, les personnages, les PV, les réserves et les chronomètres de la place. Un départ explicite libère immédiatement la place et invalide le jeton. En cas de redémarrage du service de jeu ou de reprise par une autre personne, l’écran d’accueil explique pourquoi la session a pris fin.
+
+## Configuration de la passerelle
+
+Copier [.env.example](.env.example) en `.env` uniquement pour changer les adresses. L’environnement du processus prime sur le fichier.
+
+| Variable | Défaut | Usage |
+|---|---|---|
+| `API_URL` | `http://127.0.0.1:3100` | Origine du serveur HTTP, sans `/api/v1` |
+| `REDIS_HOST` | `127.0.0.1` | Adresse du service Redis, côté Node |
+| `REDIS_PORT` | `6379` | Port de lecture Redis |
+| `WEB_HOST` | `0.0.0.0` | Interfaces d’écoute de `npm start`. Employer `127.0.0.1` pour jouer uniquement sur l’hôte. |
+| `WEB_PORT` | `5173` | Port de la passerelle et des fichiers statiques |
+
+Si les services de jeu sont sur un autre ordinateur, configurer `API_URL` et `REDIS_HOST` avec son adresse LAN, publier les ports correspondants sur cette interface côté serveur et les limiter à l’adresse de la passerelle. L’inscription de l’adaptateur est automatique. Aucun jeton ni secret Redis dans `.env`, dans Vite ou dans le navigateur. Les transports locaux sont en clair. Réserver la configuration par défaut à une salle de confiance.
+
+## Développement et tests
+
+```sh
+npm run typecheck
+npm run build
+npm test
+npm run dev
+```
+
+`npm run dev` lance Vite sur le port 5173 et l’adaptateur de développement sur `127.0.0.1:3200`. Arrêter la version de production avant d’utiliser ce même port. La version compilée se lance avec `npm run serve`. Sa sonde est [http://127.0.0.1:5173/health](http://127.0.0.1:5173/health).
+
+Pour Playwright, laisser l’API, Redis et le client démarrés. Le test utilise `CHROMIUM_PATH` s’il est fourni, puis `/usr/bin/chromium` s’il existe. Sinon installer le navigateur de Playwright avec `npx playwright install chromium`. Les tests utilisent les vrais services. Le duel lance deux processus Chromium isolés et compare le gagnant sur les deux écrans.
+
+```sh
+npm run test:e2e
+CAPTURES=/tmp/retro-hamsters npm run test:e2e -- duel
+```
+
+`WEB_URL` change l’origine testée. `RH_PEER_WEB_URL` permet au second navigateur du duel de prendre une autre adresse. `RH_PEER_WS` permet de piloter un second Chromium déjà lancé par un serveur Playwright de même version, via une connexion de contrôle privée. En l’absence de ces variables, les deux navigateurs sont lancés localement. Les captures sont facultatives, sans trace ni vidéo des formulaires remplis.
+
+### Recette des interruptions
+
+Sur une pile **réservée aux tests** uniquement, après `npm run build`, fournir le répertoire du projet Compose temporaire. Cette suite arrête Redis, le redémarre, puis redémarre l’API. Toutes les parties de cette pile sont perdues. Elle vérifie aussi la reprise après redémarrage d’une passerelle indépendante.
+
+```sh
+RH_TEST_STACK=/chemin/absolu/vers/le/clone-de-recette npm run test:recovery
+```
+
+## Découpage
+
+- [gateway](gateway) valide l’origine WebSocket et l’accès par session, mutualise un abonnement par instance, limite la file de chaque lecteur et coupe les sorties trop lentes. Les requêtes de jeu utilisent REST, avec une liste de routes fermée.
+- [src/net](src/net) renouvelle la session, compare les révisions et reconstruit une vue cohérente après perte. Un accusé ne réapplique jamais une action.
+- [src/components](src/components) porte les écrans et commandes. [src/game](src/game) dessine et anime des transitions entre états confirmés. [shared/contract.ts](shared/contract.ts) est généré depuis le [protocole public](https://github.com/MatthieuWevox/retro-hamsters-protocol). Aucun import d’un autre dépôt au lancement.
+- L’accueil utilise [la maquette fournie](docs/accueil-reference.png) avec un tapis et des contrôles interactifs. Le décor de jeu a été créé pour cette V1. Sprites, icônes, terrain et effets sonores sont produits localement. Les [licences](public/licences) accompagnent les bibliothèques et les polices distribuées.
