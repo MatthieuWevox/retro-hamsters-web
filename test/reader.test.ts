@@ -14,7 +14,7 @@ const access: Access = {
   revision: 1,
   gameId: '012345',
   instanceId: 'fictive',
-  version: 1,
+  version: 2,
 }
 const spectator: Access = { ...access, role: 'spectator', name: null, seat: null }
 const change = (
@@ -23,7 +23,7 @@ const change = (
   type: GameEvent['type'] = 'presenceChanged',
 ): GameEvent => ({
   type,
-  version: 1,
+  version: 2,
   instanceId: access.instanceId,
   revision,
   data: { state: { spectators } as State },
@@ -77,7 +77,7 @@ test('un trou avant un effet ou une conversation impose le contrôle de la sessi
       throw new AccessError(403)
     })
     const envelope = {
-      version: 1 as const,
+      version: 2 as const,
       instanceId: access.instanceId,
       revision: kind === 'social' ? 2 : 3,
     }
@@ -97,7 +97,7 @@ test('un spectateur ne reçoit ni conversation ni données d’une autre instanc
   const { reader, socket } = bind(async () => ({ state: spectator }), spectator)
   reader.deliver(
     {
-      version: 1,
+      version: 2,
       instanceId: access.instanceId,
       revision: 1,
       type: 'social',

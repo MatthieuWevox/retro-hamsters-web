@@ -1,7 +1,23 @@
-import type { Terrain } from '../../shared/contract'
+import type { Point, Terrain } from '../../shared/contract'
 
 const cell = 5
 const ink = '#170f2e'
+
+export function solid(terrain: Terrain, { x, y }: Point) {
+  return terrain.rows[y]?.some(([start, n]) => x >= start && x < start + n) ?? false
+}
+
+// Sonder les deux rebords au-delà du cratère, juste au-dessus d'une marche.
+// Au bord de la carte, seul un saut vers l'intérieur peut sortir du puits.
+export function pitExit(terrain: Terrain, { x, y }: Point, climb: number, crater: number) {
+  const left = x - crater - 1
+  const right = x + crater + 1
+  if (left >= 0 && !solid(terrain, { x: left, y: y - climb })) return null
+  if (right < terrain.width && !solid(terrain, { x: right, y: y - climb })) return null
+  if (left < 0) return 'right'
+  if (right >= terrain.width) return 'left'
+  return 'either'
+}
 
 function randomStream(seed: number) {
   return (max: number) => {
@@ -102,6 +118,7 @@ function circuit(width: number, height: number) {
 export class GroundArt {
   private pattern: HTMLCanvasElement
   readonly image: HTMLCanvasElement
+  readonly surface: Uint16Array
   private last?: Terrain
   private signature?: string
   constructor(terrain: Terrain) {
@@ -109,8 +126,10 @@ export class GroundArt {
       h = terrain.height * cell
     this.pattern = circuit(w, h)
     this.image = canvas(w, h)
+    this.surface = new Uint16Array(terrain.width)
     this.paint(terrain)
   }
+
   paint(terrain: Terrain) {
     if (terrain === this.last) return
     this.last = terrain
@@ -138,6 +157,7 @@ export class GroundArt {
       c.fillStyle = color
       c.fillRect(x, y, w, h)
     }
+    this.surface.fill(height)
     // Couche de bois, reflets, copeaux et liserés exactement au bord de la collision.
     for (let x = 0; x < width; x++) {
       const rng = randomStream(Math.imul(x + 23, 177719))
@@ -147,6 +167,7 @@ export class GroundArt {
           top = y * cell
         if (!cells[k]) continue
         if (!cells[k - width]) {
+          if (y < this.surface[x]) this.surface[x] = y
           const depth = 22 + rng(5)
           rect('#190d30', left, top, cell, depth + 4)
           rect('#622449', left, top, cell, depth)
@@ -164,13 +185,26 @@ export class GroundArt {
           if (x % 7 === 0) rect('#ffed9c', left + 2, top + 3, 1, 3)
           if (x % 9 === 1) rect('#281037', left + 1, top + 11, 2, 4)
         }
-        if (y < height - 1 && !cells[k + width]) rect('#100a24', left, top + cell - 2, cell, 2)
+        if (y < height - 1 && !cells[k + width]) {
+          rect('#100a24', left, top + cell - 3, cell, 3)
+          rect('#b35c77', left, top + cell - 2, cell, 1)
+        }
         if (x > 0 && !cells[k - 1]) {
           rect('#361333', left, top, 1, cell)
           rect('#f57232', left + 1, top + 1, 1, cell - 1)
         }
         if (x < width - 1 && !cells[k + 1]) rect('#371633', left + cell - 1, top, 1, cell)
       }
+    }
+    c.restore()
+
+    // Occulter la chambre derrière chaque cavité, y compris les poches sous
+    // plusieurs segments superposés. Le ciel réapparaît si le toit est soufflé.
+    c.save()
+    c.globalCompositeOperation = 'destination-over'
+    for (let x = 0; x < width; x++) {
+      const top = this.surface[x] * cell
+      rect('#140d29', x * cell, top, cell, this.image.height - top)
     }
     c.restore()
   }

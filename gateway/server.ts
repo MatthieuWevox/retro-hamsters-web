@@ -14,16 +14,16 @@ export async function server(serveFiles = true) {
     const status = (error as { statusCode?: number }).statusCode
     if (status === 413)
       return reply.code(413).send({
-        version: 1,
+        version: 2,
         error: { code: 'TOO_LARGE', message: 'Corps de requête trop long.' },
       })
     if (status && status < 500)
       return reply.code(400).send({
-        version: 1,
+        version: 2,
         error: { code: 'INVALID_REQUEST', message: 'Format de requête invalide.' },
       })
     return reply.code(500).send({
-      version: 1,
+      version: 2,
       error: { code: 'INTERNAL', message: 'Erreur de la passerelle.' },
     })
   })
@@ -38,10 +38,10 @@ export async function server(serveFiles = true) {
   })
   app.route({
     method: ['POST', 'PATCH', 'GET'],
-    url: '/api/v1/*',
+    url: '/api/v2/*',
     async handler(req, reply) {
       // Liste fermée. En particulier, /adapters et les en-têtes privés ne sont jamais relayés.
-      const path = req.url.slice('/api/v1'.length)
+      const path = req.url.slice('/api/v2'.length)
       if (
         !/^\/games(?:\/\d{6}\/(?:join|spectate|state|code|settings|me|start|actions|heartbeat|resume|leave|social))?$/.test(
           path,
@@ -49,7 +49,7 @@ export async function server(serveFiles = true) {
       ) {
         return reply
           .code(404)
-          .send({ version: 1, error: { code: 'INVALID_REQUEST', message: 'Route inconnue.' } })
+          .send({ version: 2, error: { code: 'INVALID_REQUEST', message: 'Route inconnue.' } })
       }
       try {
         const result = await client.forward(path, req.method, req.body, req.headers.authorization)
@@ -57,7 +57,7 @@ export async function server(serveFiles = true) {
       } catch {
         return reply
           .code(503)
-          .send({ version: 1, error: { code: 'UNAVAILABLE', message: 'Serveur de jeu inaccessible.' } })
+          .send({ version: 2, error: { code: 'UNAVAILABLE', message: 'Serveur de jeu inaccessible.' } })
       }
     },
   })

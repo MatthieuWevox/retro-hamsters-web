@@ -1,5 +1,5 @@
 import { expect, type Browser, type Page } from '@playwright/test'
-import type { State } from '../shared/contract'
+import type { ActionAck, ActionReport, State } from '../shared/contract'
 
 export const click = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true }).click()
@@ -76,41 +76,73 @@ export async function leave(page: Page) {
   await expect(page.locator('.poster')).toBeVisible()
 }
 export async function state(page: Page): Promise<State> {
-  return page.evaluate(async () => {
-    const { gameId, token } = JSON.parse(sessionStorage.getItem('rh.game.v1')!)
-    const response = await fetch('/api/v1/games/' + gameId + '/state', {
+  const snapshot = await page.evaluate(async () => {
+    const { gameId, token } = JSON.parse(sessionStorage.getItem('rh.game.v2')!)
+    const response = await fetch('/api/v2/games/' + gameId + '/state', {
       headers: { authorization: 'Bearer ' + token },
     })
     if (!response.ok) throw Error('État inaccessible')
     return response.json()
   })
+  expect(snapshot.version).toBe(2)
+  return snapshot
 }
 export async function session(page: Page) {
   return page.evaluate(
-    () => JSON.parse(sessionStorage.getItem('rh.game.v1') ?? 'null')?.instanceId as string,
+    () => JSON.parse(sessionStorage.getItem('rh.game.v2') ?? 'null')?.instanceId as string,
   )
 }
 export function frames(page: Page) {
-  const frames: { instanceId: string; type: string; revision: number }[] = []
+  const frames: {
+    instanceId: string
+    type: string
+    version: number
+    revision: number
+    action?: ActionReport
+  }[] = []
   let unsafe = false
   page.on('websocket', (socket) => {
     if (!socket.url().endsWith('/stream')) return
     socket.on('framereceived', ({ payload }) => {
       const text = payload.toString()
       if (/"(?:adapterToken|redisPassword|token|password)"\s*:/.test(text)) unsafe = true
-      const { instanceId, type, revision } = JSON.parse(text)
-      if (instanceId) frames.push({ instanceId, type, revision })
+      const { instanceId, type, version, revision, data } = JSON.parse(text)
+      if (instanceId) frames.push({ instanceId, type, version, revision, action: data?.action })
     })
   })
   return { frames, unsafe: () => unsafe }
 }
 
 export async function action(page: Page, play: () => Promise<void>) {
-  const response = page.waitForResponse(
-    (r) => r.request().method() === 'POST' && r.url().endsWith('/actions'),
-  )
-  await play()
-  const ack = await response
+  const [ack] = await Promise.all([
+    page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith('/actions')),
+    play(),
+  ])
   expect(ack.status()).toBe(200)
-  await ack.finished()
+  const body: ActionAck = await ack.json()
+  expect(body.version).toBe(2)
+  return body
+}
+
+// Suivre la valeur affichée plutôt qu’un délai fixe, y compris si Chromium
+// ralentit quand plusieurs scènes sont ouvertes sur la même machine.
+export async function chargedShot(page: Page, minimum: number, input: 'button' | 'keyboard' = 'button') {
+  const fire = page.getByRole('button', { name: 'Tirer', exact: true })
+  await expect(fire).toBeEnabled()
+  if (input === 'button') await fire.hover()
+  return action(page, async () => {
+    if (input === 'keyboard') await page.keyboard.down('Space')
+    else await page.mouse.down()
+    try {
+      await page.waitForFunction(
+        (threshold) =>
+          Number(document.querySelector('.stage')?.getAttribute('data-charge')) >= threshold,
+        minimum,
+        { timeout: 5000 },
+      )
+    } finally {
+      if (input === 'keyboard') await page.keyboard.up('Space')
+      else await page.mouse.up()
+    }
+  })
 }

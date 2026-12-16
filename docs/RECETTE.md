@@ -1,4 +1,61 @@
-# Recette du client web V1
+# Recette web · Commandes, arsenal et terriers
+
+## Parcours en images
+
+| Écran | Comportement observé |
+|---|---|
+| [Charge dans le terrier](recette/arsenal/charge-terrier.png) | La jauge accompagne le hamster actif, à côté du personnage et à distance du viseur. |
+| [Puissance maximale](recette/arsenal/charge.png) | À 100 %, le tir attend toujours le relâchement. Le joueur peut encore l’annuler. |
+| [Départ dans un terrier](recette/arsenal/terrier.png) | Le toit est fermé. Le lance-roquettes est sélectionné. Les roquettes et grenades sont illimitées et le pistolet possède dix balles. |
+| [Après le tir](recette/arsenal/terrier-ouvert.png) | Depuis le fond du terrier, un tir à 90° à pleine puissance ouvre le toit. Les deux écrans affichent les mêmes cellules modifiées et les 100 PV du hamster. |
+| [Saut de sortie](recette/arsenal/terrier-sortie.png) | Le hamster retrouve la surface avec 100 PV. Il peut encore jouer. Le tour et son échéance sont inchangés par le saut. |
+| [Terrier au bord de la carte](recette/arsenal/terrier-bord.png) | Le joueur n’a qu’un rebord accessible. L’aide conseille de sauter vers la droite. |
+| [Impact contre la paroi](recette/arsenal/terrier-paroi.png) | Dans un second duel, le souffle de sa propre roquette retire 47 PV au tireur. Les deux écrans affichent 53 PV. |
+| [Grenade sur téléphone](recette/arsenal/grenade-portrait.png) | Le doigt reste posé sur **Tirer**. La jauge est agrandie et l’utilisateur peut glisser hors du bouton pour annuler. |
+| [Pistolet vide](recette/arsenal/pistolet-vide.png) | Les trois hamsters ont partagé les dix balles. L’objet est désactivé au clavier et à la souris. Les deux autres restent disponibles. |
+
+## Contrôler le tir
+
+Les tests de [charge](../e2e/charge.spec.ts) enregistrent les requêtes d’action, y compris les tentatives en double. Pour un contrôle reproductible à la milliseconde près, le test des trois puissances règle temporairement l’horloge de mesure du geste dans un seul navigateur. Le serveur et le second joueur continuent normalement. Les autres parcours utilisent le temps réel.
+
+| Geste | Résultat attendu avec le catalogue par défaut |
+|---|---|
+| Appuyer et relâcher immédiatement | Une seule roquette, puissance 10 |
+| Tenir le bouton de la souris pendant 750 ms | Une seule grenade, puissance 55 |
+| Maintenir Espace 1 500 ms, répéter la touche, attendre encore 500 ms | La jauge reste à 100 et le serveur ne reçoit rien avant le relâchement |
+| Appuyer sur Espace avec le pistolet | Tir immédiat sans puissance, une seule balle consommée |
+| Annuler avec Échap, changer de fenêtre ou interrompre le pointeur | La jauge disparaît et aucune action ne part |
+| Écrire dans le chat | Les espaces et les flèches servent à la saisie |
+| Maintenir Espace au-delà de l’échéance du tour | Le tour suivant commence sans tir. Après retour au même joueur, il faut un nouvel appui. |
+
+Pour rejouer les contrôles de durée, du chat et des gestes tactiles, lancer `npm run test:e2e -- charge.spec.ts display.spec.ts`. L’expiration complète a été vérifiée séparément en maintenant la touche pendant un vrai tour de 60 s, animations désactivées. Le second joueur a passé son tour et seul un nouvel appui du premier joueur a déclenché un tir.
+
+## Reproduire les essais
+
+1. Dans le dépôt du serveur compatible avec le protocole 2, démarrer une pile réservée aux tests avec `GAME_SEED=5 docker compose up --build -d --wait`. Conserver la fréquence par défaut de 30 %.
+2. Dans un clone propre du client, lancer `npm ci` et `npm start`. Attendre la passerelle, puis utiliser un autre terminal pour les tests.
+3. Exécuter `npm test` puis `RH_EXPECT_BURROW=1 CAPTURES=/tmp/retro-hamsters npm run test:e2e`. Avec la graine 5, le joueur 1 se trouve dans le terrier en duel sur petite carte. Le scénario vérifie la montée à droite.
+4. Pour inverser les rôles, redémarrer la pile serveur avec `GAME_SEED=2 BURROW_CHANCE=100 docker compose up -d --wait`. Dans le client, exécuter `npm run test:e2e -- arsenal -g 'Sortie du terrier'` sans imposer le joueur 1. Le joueur 2 doit remonter à gauche.
+5. Pour vérifier le bord gauche, choisir la graine 3 et une fréquence de 100 %, puis créer une petite carte à deux équipes de quatre hamsters. Le premier hamster ouvre le toit. Passer les sept tours suivants. L’aide indique de sauter à droite. Après le saut, les deux écrans doivent afficher ce hamster en surface avec ses 100 PV.
+6. Suivre la [procédure des interruptions](../README.md#recette-des-interruptions) uniquement sur une pile isolée.
+
+## Résultats avec les terriers agrandis
+
+Les tests ont utilisé le client compilé dans Chromium, la passerelle, le moteur, PostgreSQL et Redis. Un second projet Compose démarré depuis un clone propre a servi aux essais de coupure et aux variantes de carte. L’installation et la compilation du client ont été répétées dans un clone propre avec `npm ci` et `npm run build`.
+
+- **25 tests unitaires réussis** avec `npm test`. Ils couvrent notamment les bornes de puissance, le placement de la jauge sur un terrain dense ou un petit écran, le conseil de saut au bord de la carte, le cadrage d’un saut et le filtrage des versions.
+- **24 scénarios Playwright réussis** avec `npm run test:e2e`. Deux processus Chromium indépendants ont vu Léa remporter le duel avec 20 PV, contre 0 pour Hugo. Les essais incluent la rotation de trois hamsters par camp sur 17 tours, une égalité et une victoire à quatre joueurs.
+- **Trois variantes de carte vérifiées**. Le second joueur est sorti du terrier à gauche avec la graine 2 et une fréquence de 100 %. Sur la graine 3, le premier hamster des huit est sorti du bord gauche en sautant à droite. Le duel sur une carte sans terrier s’est également terminé par la même victoire sur les deux écrans.
+- **Deux essais de reprise réussis** avec `npm run test:recovery`. Une interruption de Redis a annulé la charge en cours. Un nouvel appui a permis de tirer par HTTP. La reprise du flux a synchronisé les deux terrains. La suite couvre aussi le redémarrage de la passerelle et celui du serveur.
+- **Un test de diffusion réussi** avec `npm run test:audience`, pour deux groupes successifs de 64 puis 32 spectateurs.
+
+Les essais tactiles utilisent les gestes émulés de Chromium en 390 × 844. Ils couvrent l’annulation par glissement et le relâchement sur le bouton. Aucun appareil physique n’a été utilisé.
+
+---
+
+# Archive de la recette initiale · Protocole 1
+
+Les captures, stocks et résultats ci-dessous documentent l’ancienne interface.
 
 Essais du 16 décembre 2026 sous Linux, Chromium 156.0.8078.79 et Playwright 1.66.0. La passerelle et le client ont été installés ensemble dans un clone propre avec Node.js 24.22.3 et npm 11.19.1. L’API, Redis et PostgreSQL tournaient dans un projet Compose dédié. Les tests navigateur ont utilisé les formulaires, les boutons, le clavier et le terrain interactif. Les contrôles HTTP ont lu les états produits par le jeu.
 

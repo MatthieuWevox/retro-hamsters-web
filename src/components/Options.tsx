@@ -49,27 +49,39 @@ export function Options({ spectator = false }: { spectator?: boolean }) {
         {!spectator && (
           <>
             <dt>← →</dt>
-            <dd>Déplacer le hamster</dd>
+            <dd>Marcher</dd>
+            <dt>Maj + ← →</dt>
+            <dd>Sauter à gauche ou à droite</dd>
             <dt>↑ ↓</dt>
             <dd>Viser ou cliquer sur la carte</dd>
             <dt>X</dt>
             <dd>Se retourner</dd>
-            <dt>1 · 2</dt>
-            <dd>Changer d’objet</dd>
-            <dt>− +</dt>
-            <dd>Régler la puissance</dd>
+            <dt>1 · 2 · 3</dt>
+            <dd>Lance-roquettes · Grenade · Pistolet</dd>
             <dt>Espace</dt>
-            <dd>Tirer et terminer le tour</dd>
+            <dd>Maintenir pour charger, relâcher pour tirer. Le pistolet tire dès l’appui.</dd>
+            <dt>Échap</dt>
+            <dd>Annuler la charge</dd>
           </>
         )}
         <dt>V · F</dt>
         <dd>Vue globale · Centrer</dd>
       </dl>
       {!spectator && (
-        <p>
-          La dernière équipe en vie gagne. Un tir termine ton tour. Le vent agit sur les roquettes,
-          partagées par toute l’équipe.
-        </p>
+        <>
+          <p>
+            Maintiens aussi le bouton Tirer pour charger. Glisse hors du bouton pour annuler. La
+            puissance atteint son maximum en 1,5 s.
+          </p>
+          <p>
+            La dernière équipe en vie gagne. L’équipe a 10 balles de pistolet. Roquettes et grenades sont
+            illimitées. Le vent dévie les roquettes. Les grenades rebondissent.
+          </p>
+          <p>
+            Dans un terrier intact, vise le plafond à 90° et charge la roquette à 100 %. Saute au tour
+            suivant. Un tir trop proche te blesse aussi.
+          </p>
+        </>
       )}
       <p>Choisis une équipe dans le bandeau des scores pour repérer ses hamsters.</p>
     </div>

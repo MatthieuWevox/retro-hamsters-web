@@ -15,7 +15,7 @@ export async function request<T>(
   token?: string,
 ): Promise<T> {
   try {
-    const response = await fetch('/api/v1/games' + path, {
+    const response = await fetch('/api/v2/games' + path, {
       method,
       cache: 'no-store',
       signal: AbortSignal.timeout(6000),
@@ -44,7 +44,7 @@ export const join = (id: string, input: Join) =>
 export const spectate = (id: string, input: Spectate) =>
   request<Admission>('/' + id + '/spectate', 'POST', input)
 
-const key = 'rh.game.v1'
+const key = 'rh.game.v2'
 export type LocalSession = Admission & { resumeId?: string }
 
 export function remember(session: Admission | null, resumeId?: string) {
@@ -59,6 +59,7 @@ export function remember(session: Admission | null, resumeId?: string) {
 export function recall(): LocalSession | null {
   try {
     const data = JSON.parse(sessionStorage.getItem(key) ?? 'null')
+    if (data?.version !== 2) return null
     if (data?.resumeId !== undefined && !/^[\w-]{43}$/.test(data.resumeId)) return null
     if (/^\d{6}$/.test(data?.gameId) && /^[\w-]{43}$/.test(data?.token)) return data
   } catch {

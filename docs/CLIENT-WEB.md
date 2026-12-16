@@ -18,6 +18,18 @@ La maquette sert de guide. Dessiner des boutons actifs, conserver un focus visib
 | Spectateur | Accès public par ID ou privé par ID et code. Vue plein écran. Aucun ordre de jeu, vote, chat ni réaction. Masquer le code de la partie. |
 | Fin | Afficher un résultat visible, identique pour tous, et un retour fonctionnel à l’accueil. |
 
+## Inventaire et déplacements
+
+Sélectionner le lance-roquettes au début du tour. Afficher les roquettes et les grenades illimitées et les dix balles de pistolet partagées par l’équipe. Désactiver le pistolet quand son stock est épuisé. Montrer la puissance pour les roquettes et les grenades et distinguer leurs trajectoires.
+
+Les flèches ← et → déplacent le hamster. Maj avec l’une de ces flèches le fait sauter. Les flèches ↑ et ↓ règlent l’angle. Ces commandes restent utilisables après un clic sur l’inventaire ou sur le réglage de l’angle.
+
+Pour un objet doté de `minPower` et `maxPower`, maintenir Espace ou le bouton Tirer augmente la puissance de façon linéaire en 1,5 seconde. La jauge colorée à côté du hamster actif reste au maximum jusqu’au relâchement. Le client calcule l’entier à envoyer à partir du temps écoulé, indépendamment du nombre d’images rendues. Le serveur reçoit une seule action au relâchement, au format du protocole 2. Le pistolet envoie son action immédiatement, sans champ `power`.
+
+Le joueur peut annuler la charge avec Échap ou en glissant hors du bouton. La charge est locale à son écran et à son tour. Une interruption, un changement de fenêtre ou la fin du tour l’annulent. Les raccourcis laissent la saisie du chat et les dialogues fonctionner normalement.
+
+Le hamster marche ou saute à gauche ou à droite. Dans un terrier intact, indiquer comment ouvrir le plafond sans perdre de PV depuis la position de départ (90°, puissance 100 %). Une fois le plafond détruit, proposer le saut de sortie au prochain tour de ce hamster. Afficher aussi les dégâts du tireur en cas d’impact trop proche. Le client suit les positions et les changements de terrain envoyés par le serveur, y compris si une animation manque.
+
 ## Adaptateur et tests
 
 Un adaptateur gère plusieurs machines et plusieurs parties. Utiliser une session par joueur, un abonnement mutualisé par partie autorisée et une distribution contrôlée par navigateur. Purger les abonnements inutilisés. Limiter les files d’affichage, ignorer les images dépassées et demander un instantané à la reconnexion. Vérifier en test qu’un navigateur inscrit à A ne reçoit pas les événements privés de B.

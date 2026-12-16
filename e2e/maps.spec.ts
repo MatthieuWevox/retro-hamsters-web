@@ -1,5 +1,17 @@
 import { test, expect } from '@playwright/test'
-import { click, create, join, ready, screen, shot, start, state, watch, leave } from './tools'
+import {
+  chargedShot,
+  click,
+  create,
+  join,
+  ready,
+  screen,
+  shot,
+  start,
+  state,
+  watch,
+  leave,
+} from './tools'
 
 test('Géante, zoom, ciblage, inventaire commun et arrivée d’un spectateur en cours de jeu', async ({
   browser,
@@ -38,10 +50,9 @@ test('Géante, zoom, ciblage, inventaire commun et arrivée d’un spectateur en
   await a.locator('.stage').click({ position: { x: 350, y: 390 } })
   await expect(a.getByLabel('Angle')).not.toHaveValue('0')
   await a.getByLabel('Angle').fill('-45')
-  await a.getByLabel('Puissance').fill('61')
   await shot(a, 'visee')
   const before = await state(a)
-  await click(a, 'Tirer')
+  await chargedShot(a, 61)
   // Le serveur a déjà résolu cette action. Ne révéler les dégâts de proximité dans
   // le bandeau qu'au moment où le terrain change visuellement.
   await expect(a.getByTestId('active')).toContainText('Résolution')
@@ -55,13 +66,13 @@ test('Géante, zoom, ciblage, inventaire commun et arrivée d’un spectateur en
   const remaining = after.players[0].hamsters.reduce((sum, h) => sum + h.hp, 0)
   expect(remaining).toBeLessThan(300)
   await expect(team).toContainText(remaining + ' PV')
-  expect(after.players[0].inventory.rocket).toBe(2)
+  expect(after.players[0].inventory).toEqual({ rocket: null, grenade: null, pistol: 10 })
   expect(after.terrain).not.toEqual(before.terrain)
   expect((await state(a)).terrain).toEqual(after.terrain)
   await shot(a, 'cratere')
   await click(b, 'Passer')
   await expect(a.getByTestId('active')).toContainText('Hamster nº 2')
-  await expect(a.getByRole('button', { name: 'Lance-roquettes' })).toContainText('×2')
+  await expect(a.getByRole('button', { name: 'Lance-roquettes' })).toContainText('∞')
   await click(a, 'Vue globale')
   await click(a, 'Aide')
   await shot(a, 'aide')
@@ -113,11 +124,10 @@ test('Vol en vue centrée sur la carte géante et arrivée d’un spectateur pen
   await click(a, 'Centrer')
   await click(a, 'Lance-roquettes')
   await a.getByLabel('Angle').fill('35')
-  await a.getByLabel('Puissance').fill('84')
   await click(v, 'Spectateur')
   await v.getByLabel('ID de partie').fill(invitation.id)
   await shot(a, 'centrage')
-  await click(a, 'Tirer')
+  await chargedShot(a, 84)
   await expect(a.getByTestId('active')).toContainText('Résolution')
   await expect(a.getByRole('button', { name: 'Tirer' })).toBeDisabled()
   await click(v, 'Regarder')
@@ -126,7 +136,7 @@ test('Vol en vue centrée sur la carte géante et arrivée d’un spectateur pen
     await expect(p.getByTestId('active')).toContainText('Camille', { timeout: 10000 })
     const after = await state(p)
     expect(after.turn?.id).toBe(2)
-    expect(after.players[0].inventory.rocket).toBe(2)
+    expect(after.players[0].inventory).toEqual({ rocket: null, grenade: null, pistol: 10 })
     expect(after.spectators).toBe(1)
   }
   await shot(a, 'apres-vol')

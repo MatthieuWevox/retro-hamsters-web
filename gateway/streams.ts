@@ -60,7 +60,7 @@ class Feed {
       } catch {
         return
       }
-      if (event?.instanceId !== id || event.version !== 1 || !Number.isSafeInteger(event.revision))
+      if (event?.instanceId !== id || event.version !== 2 || !Number.isSafeInteger(event.revision))
         return
       if (
         event.type === 'social'

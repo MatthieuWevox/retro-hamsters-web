@@ -3,9 +3,12 @@ type Cue =
   | 'ready'
   | 'turn'
   | 'move'
+  | 'jump'
   | 'pass'
   | 'pistol'
   | 'rocket'
+  | 'grenade'
+  | 'bounce'
   | 'impact'
   | 'win'
   | 'alert'
@@ -60,8 +63,11 @@ const notes: Record<Cue, number[]> = {
   turn: [784, 1047, 1319],
   pass: [440, 330],
   move: [122, 167],
+  jump: [294, 392, 523, 784, 988],
   pistol: [740, 270, 120],
   rocket: [155, 196, 233, 311, 392, 466],
+  grenade: [587, 784, 659, 392],
+  bounce: [1047, 784],
   impact: [126, 92, 55],
   win: [523, 659, 784, 1047, 784, 1047, 1319, 1568],
   alert: [698, 440],
@@ -79,7 +85,12 @@ export function sound(cue: Cue) {
     const start = synth.currentTime + speed * i
     const osc = synth.createOscillator(),
       gain = synth.createGain()
-    osc.type = cue === 'rocket' || cue === 'impact' ? 'sawtooth' : cue === 'move' ? 'triangle' : 'square'
+    osc.type =
+      cue === 'rocket' || cue === 'impact'
+        ? 'sawtooth'
+        : cue === 'move' || cue === 'jump'
+          ? 'triangle'
+          : 'square'
     osc.frequency.setValueAtTime(frequency, start)
     if (cue === 'impact' || cue === 'pistol')
       osc.frequency.exponentialRampToValueAtTime(frequency * 0.5, start + speed)

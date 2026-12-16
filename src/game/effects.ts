@@ -1,5 +1,7 @@
-import type { ActionReport, FxEvent, State } from '../../shared/contract'
+import type { ActionReport, FxEvent, Point, State, Terrain } from '../../shared/contract'
 import { point, type Camera } from './coordinates'
+import { solid } from './ground'
+import { item } from './items'
 
 export type Flight = {
   previous: State
@@ -8,22 +10,48 @@ export type Flight = {
   fx?: FxEvent
   hit: boolean
   overview?: Camera
+  contacts?: ReturnType<typeof contacts>
 }
 type Pen = CanvasRenderingContext2D
 
+// Le serveur fournit les points de contact. Ne pas déduire une trajectoire
+// du vent ou d'un changement de direction des échantillons arrondis.
+export function contacts(terrain: Terrain, fx: FxEvent) {
+  const hits: { position: Point; ms: number; heard: boolean }[] = []
+  for (let i = 1; i < fx.points.length - 1; i++) {
+    const position = fx.points[i]
+    if (solid(terrain, position)) {
+      hits.push({ position, ms: (i * fx.durationMs) / (fx.points.length - 1), heard: false })
+    }
+  }
+  return hits
+}
+
+export function sample(fx: FxEvent, progress: number) {
+  const cursor = Math.max(0, Math.min(1, progress)) * (fx.points.length - 1)
+  const index = Math.floor(cursor)
+  const here = fx.points[index],
+    next = fx.points[index + 1] ?? here
+  return {
+    x: here.x + (next.x - here.x) * (cursor - index),
+    y: here.y + (next.y - here.y) * (cursor - index),
+  }
+}
+
 export function trajectory(c: Pen, camera: Camera, flight: Flight, time: number) {
   const fx = flight.fx
-  if (!fx) return
+  if (!fx || flight.action.kind === 'jump') return
   const progress = (time - flight.start) / fx.durationMs
   if (progress < 0 || progress >= 1) return
   const end = progress * (fx.points.length - 1)
   const rocket = flight.action.kind === 'rocket'
-  const start = Math.max(0, Math.floor(end) - (rocket ? 15 : 30))
+  const grenade = flight.action.kind === 'grenade'
+  const start = Math.max(0, Math.floor(end) - (rocket || grenade ? 15 : 30))
   for (let i = start; i <= end; i++) {
     const p = point(camera, fx.points[i])
     const fade = (i - start + 1) / (end - start + 1)
     c.globalAlpha = fade * 0.9
-    c.fillStyle = rocket ? '#ff8b38' : '#fbe76a'
+    c.fillStyle = rocket ? '#ff8b38' : grenade ? '#b7ff7f' : '#fbe76a'
     c.fillRect(p.x - 3, p.y - 3, 6, 6)
     if (rocket) {
       const size = Math.round((1 - fade) * 10 + 3)
@@ -33,12 +61,29 @@ export function trajectory(c: Pen, camera: Camera, flight: Flight, time: number)
   }
   c.globalAlpha = 1
   const index = Math.floor(end)
-  const here = fx.points[index],
-    next = fx.points[index + 1] ?? here
-  const p = point(camera, {
-    x: here.x + (next.x - here.x) * (end - index),
-    y: here.y + (next.y - here.y) * (end - index),
-  })
+  const p = point(camera, sample(fx, progress))
+  if (grenade) {
+    for (const contact of flight.contacts ?? []) {
+      const t = (time - flight.start - contact.ms) / 160
+      if (t < 0 || t >= 1) continue
+      const origin = point(camera, contact.position)
+      c.globalAlpha = 1 - t
+      c.fillStyle = '#fffbae'
+      for (let i = 0; i < 8; i++) {
+        const a = (i * Math.PI) / 4
+        const distance = 10 + t * 32
+        c.fillRect(
+          origin.x + Math.round(Math.cos(a) * distance) - 3,
+          origin.y + Math.round(Math.sin(a) * distance) - 3,
+          6,
+          6,
+        )
+      }
+    }
+    c.globalAlpha = 1
+    item(c, 'grenade', p.x, p.y, 2, (time - flight.start) / 82)
+    return
+  }
   if (rocket) {
     const tail = fx.points[Math.max(0, index - 2)]
     const nose = fx.points[Math.min(fx.points.length - 1, index + 3)]
@@ -81,15 +126,17 @@ export function burst(c: Pen, camera: Camera, flight: Flight, elapsed: number) {
   const { action } = flight
   if (!action.impact || elapsed < 0 || elapsed > 650) return
   const origin = point(camera, action.impact)
-  const rocket = action.kind === 'rocket'
-  const radius = camera.size * (rocket ? 10 : 4)
+  const { kind } = action
+  const grenade = kind === 'grenade'
+  const explosive = kind === 'rocket' || grenade
+  const radius = camera.size * (explosive ? flight.previous.rules[kind].radius * 0.6 : 4)
   const t = elapsed / 650
-  const count = rocket ? 45 : 16
+  const count = explosive ? 45 : 16
   c.save()
   c.translate(origin.x, origin.y)
   if (t < 0.35) {
     const r = radius * (0.35 + 2 * t)
-    c.fillStyle = '#ff8d2a'
+    c.fillStyle = grenade ? '#a4ff48' : '#ff8d2a'
     c.beginPath()
     for (let i = 0; i < 24; i++) {
       const a = (i * Math.PI) / 12
@@ -102,13 +149,16 @@ export function burst(c: Pen, camera: Camera, flight: Flight, elapsed: number) {
     c.fillRect(-r * 0.25, -r * 0.5, r * 0.5, r)
   }
   c.globalAlpha = 1 - t * t
+  const sparks = grenade
+    ? ['#fffef8', '#ffed45', '#b4ff51', '#3ff1bc', '#ffc95d']
+    : ['#ffffff', '#ffcf22', '#ff733c', '#ff4261', '#ffd58c']
   for (let i = 0; i < count; i++) {
     const angle = i * 2.39
     const speed = radius * (1 + ((i * 73) % 17) / 7)
     const x = Math.round(Math.cos(angle) * speed * t)
     const y = Math.round(Math.sin(angle) * speed * t + radius * (t * t * 2 - 1.3 * t))
     const size = Math.round(3 + (1 - t) * (i % 8))
-    c.fillStyle = ['#ffffff', '#ffcf22', '#ff733c', '#ff4261', '#ffd58c'][i % 5]
+    c.fillStyle = sparks[i % sparks.length]
     c.fillRect(x, y, size, size)
   }
   c.restore()

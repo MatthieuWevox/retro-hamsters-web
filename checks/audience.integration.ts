@@ -7,7 +7,7 @@ import type { Ack, Admission } from '../shared/contract'
 const origin = new URL(process.env.WEB_URL ?? 'http://127.0.0.1:5173').origin
 
 async function request<T>(path: string, data: object, token?: string, method = 'POST'): Promise<T> {
-  const response = await fetch(origin + '/api/v1/games' + path, {
+  const response = await fetch(origin + '/api/v2/games' + path, {
     method,
     headers: {
       'Content-Type': 'application/json',
@@ -54,6 +54,7 @@ class Screen {
 
 async function group(size: number) {
   const admission = await request<Admission>('', { name: 'Lou' })
+  assert.equal(admission.version, 2)
   const prefix = '/' + admission.gameId + '/'
   const player = new Screen(admission)
   const watchers: Screen[] = []

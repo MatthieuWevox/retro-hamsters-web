@@ -1,18 +1,28 @@
 import type { State } from '../../shared/contract'
 import { colors } from '../art/hamster'
-import { type Camera, width } from './coordinates'
+import { type Camera, point, selected, width } from './coordinates'
+
+const w = 308,
+  h = 60
+
+// En bord de carte, le bandeau ne doit pas recouvrir le saut du hamster actif.
+export function overviewBounds(actorX: number) {
+  const left = (actorX < w + 110 ? width - w - 25 : 25) - 6
+  const top = 145 - 6
+  return { left, top, right: left + w + 12, bottom: top + h + 12 }
+}
 
 // Bandeau de repérage en vue rapprochée. Les éventuels tunnels restent visibles sur la scène.
 export function overview(c: CanvasRenderingContext2D, state: State, camera: Camera) {
   const terrain = state.terrain!
-  const w = 308,
-    h = 60,
-    scale = w / terrain.width
+  const scale = w / terrain.width
   const vertical = h / terrain.height
   const xAt = (x: number) => Math.round((x + 0.5) * scale)
   const yAt = (y: number) => Math.round((y + 0.5) * vertical)
   c.save()
-  c.translate(25, 145)
+  const actor = selected(state)
+  const bounds = overviewBounds(actor ? point(camera, actor).x : width / 2)
+  c.translate(bounds.left + 6, bounds.top + 6)
   c.fillStyle = '#100923'
   c.fillRect(-6, -6, w + 12, h + 12)
   c.fillStyle = '#9370be'

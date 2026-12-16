@@ -29,7 +29,8 @@ const ink = '#1b0e2d',
   milk = '#fff9e6',
   pink = '#ff7383',
   blush = '#ffb08a'
-export type Pose = 'idle' | 'blink' | 'stride' | 'step' | 'up' | 'hurt' | 'jump' | 'win' | 'chew'
+export type Pose =
+  'idle' | 'blink' | 'stride' | 'step' | 'up' | 'hurt' | 'jump' | 'win' | 'chew' | 'leap' | 'land'
 const frames = new Map<string, HTMLCanvasElement>()
 
 // Silhouettes originales. Une image par pose plutôt qu'une mise à l'échelle du corps.
@@ -64,7 +65,8 @@ export function sprite(seat: number, color: Color, pose: Pose = 'idle') {
 
   // Les pattes arrière restent posées pendant le cycle de respiration.
   const walk = pose === 'step' || pose === 'stride'
-  const high = pose === 'up' || pose === 'stride' || pose === 'win'
+  const leap = pose === 'leap'
+  const high = pose === 'up' || pose === 'stride' || pose === 'win' || leap
   const hop = pose === 'jump' || pose === 'win'
   oval(ink, 10, 26, 4, 3)
   oval(light, 10, 26, 3, 2)
@@ -74,23 +76,23 @@ export function sprite(seat: number, color: Color, pose: Pose = 'idle') {
   oval(cream, 25, 26, 6, 5)
   fill(light, 10, 22, 3, 2)
   fill(shadow, 11, 26, 2, 2)
-  paw(walk ? (high ? 10 : 17) : 14, hop ? 30 : 33, true)
-  paw(walk ? (high ? 30 : 23) : 27, hop ? 30 : 33, true)
+  paw(leap ? 9 : walk ? (high ? 10 : 17) : 14, hop ? 30 : 33, true)
+  paw(leap ? 24 : walk ? (high ? 30 : 23) : 27, hop || leap ? 30 : 33, true)
 
   c.save()
-  c.translate(pose === 'hurt' ? -1 : 0, high ? -1 : pose === 'hurt' ? 2 : 0)
+  c.translate(pose === 'hurt' ? -1 : 0, high ? -1 : pose === 'hurt' || pose === 'land' ? 2 : 0)
   // Les deux rubans du bandeau ont des cycles de battement distincts.
   for (let i = 0; i < 10; i++) {
-    const y = 9 + Math.round(i * 0.5) + (i < 4 ? (high ? -1 : 0) : 0)
+    const y = leap ? 18 - Math.round(i * 0.6) : 9 + Math.round(i * 0.5) + (i < 4 ? (high ? -1 : 0) : 0)
     fill(ink, 2 + i, y - 2, 1, 6)
     fill(cloth, 2 + i, y - 1, 1, 3)
-    const b = 17 - Math.floor(i / 3) + (i < 4 ? (high ? 0 : 1) : 0)
+    const b = leap ? 24 - i : 17 - Math.floor(i / 3) + (i < 4 ? (high ? 0 : 1) : 0)
     fill(ink, 1 + i, b - 2, 1, 6)
     fill(seam, 1 + i, b - 1, 1, 3)
     fill(cloth, 1 + i, b - 1)
   }
-  fill(ink, 1, 7, 1, 5)
-  fill(ink, 0, 16, 1, 5)
+  fill(ink, 1, leap ? 16 : 7, 1, 5)
+  fill(ink, 0, leap ? 22 : 16, 1, 5)
   // Grandes oreilles roses.
   for (const [x, y] of [
     [13, 8],
@@ -128,7 +130,7 @@ export function sprite(seat: number, color: Color, pose: Pose = 'idle') {
   fill(ink, 36, 23, 4)
   // Regard dirigé et clignements.
   for (const x of [22, 30]) {
-    if (pose === 'blink' || pose === 'win') {
+    if (pose === 'blink' || pose === 'win' || pose === 'land') {
       fill(ink, x - 2, 16, 5, 2)
       if (pose === 'win') fill(ink, x - 1, 15, 3)
     } else if (pose === 'hurt') {
@@ -139,9 +141,10 @@ export function sprite(seat: number, color: Color, pose: Pose = 'idle') {
     } else {
       oval(ink, x, 16, 4, 5)
       oval('#fffefa', x, 16, 3, 4)
-      fill(ink, x + 1, 16, 2, 3)
-      fill(ink, x, 17, 3)
-      fill('#ffe7db', x + 1, 16)
+      const gaze = leap ? 14 : 16
+      fill(ink, x + 1, gaze, 2, 3)
+      fill(ink, x, gaze + 1, 3)
+      fill('#ffe7db', x + 1, gaze)
     }
   }
   // Bandeau incliné et liserés.
@@ -166,8 +169,8 @@ export function sprite(seat: number, color: Color, pose: Pose = 'idle') {
     fill('#ae3452', 25, 27, 5)
     fill(pink, 26, 28, 3)
   }
-  paw(hop ? 11 : 19, hop ? 25 : 28)
-  paw(hop ? 34 : 31, hop ? 24 : 27)
+  paw(leap || hop ? 11 : 19, hop ? 25 : 28)
+  paw(leap || hop ? 34 : 31, leap ? 19 : hop ? 24 : 27)
   c.restore()
   frames.set(key, image)
   return image

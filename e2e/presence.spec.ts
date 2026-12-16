@@ -1,5 +1,17 @@
 import { test, expect } from '@playwright/test'
-import { action, click, create, join, ready, screen, shot, start, state, leave } from './tools'
+import {
+  action,
+  chargedShot,
+  click,
+  create,
+  join,
+  ready,
+  screen,
+  shot,
+  start,
+  state,
+  leave,
+} from './tools'
 
 test('Perte de présence, pause visible, reprise par un remplaçant et révocation du titulaire', async ({
   browser,
@@ -70,7 +82,7 @@ test('Un rechargement et une reconnexion tardive conservent le tour sans rejouer
   const resumed = await state(a)
   expect(resumed.turn?.id).toBe(frozen.turn?.id)
   expect(resumed.players[0].hamsters).toEqual(s.players[0].hamsters)
-  await a.keyboard.press('Space')
+  await chargedShot(a, 70, 'keyboard')
   await expect(b.getByTestId('active')).toContainText('Camille')
   await leave(b)
   await expect(a.locator('.pause')).toBeVisible()
@@ -107,7 +119,7 @@ test('Perte de la première réponse HTTP de reprise après rotation réelle du 
   expect(recovered.revision).toBe(before.revision + 1)
   expect(recovered.players).toEqual(before.players)
   expect(recovered.turn?.id).toBe(before.turn?.id)
-  expect(await a.evaluate(() => !JSON.parse(sessionStorage.getItem('rh.game.v1')!).resumeId)).toBe(true)
+  expect(await a.evaluate(() => !JSON.parse(sessionStorage.getItem('rh.game.v2')!).resumeId)).toBe(true)
   await action(a, () => click(a, 'Passer'))
   await expect(b.getByTestId('active')).toContainText('Camille')
   await leave(a)

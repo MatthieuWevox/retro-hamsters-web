@@ -1,8 +1,35 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import type { FxEvent, Terrain } from '../shared/contract'
+import { chargePlacement } from '../src/game/charge'
 import type { Geometry } from '../src/game/coordinates'
 import { aimAt, point, shotViewport, TrackingCamera, viewport, width } from '../src/game/coordinates'
+import { contacts, sample } from '../src/game/effects'
+import { pitExit, solid } from '../src/game/ground'
 import { layoutLabels } from '../src/game/labels'
+
+test('le conseil de saut tient compte des deux limites du terrain et disparaît en surface', () => {
+  for (const [x, direction] of [
+    [5, 'right'],
+    [80, 'either'],
+    [154, 'left'],
+  ] as const) {
+    const terrain: Terrain = {
+      width: 160,
+      height: 3,
+      rows: [
+        [],
+        [
+          [0, x - 4],
+          [x + 5, 160 - x - 5],
+        ],
+        [[0, 160]],
+      ],
+    }
+    assert.equal(pitExit(terrain, { x, y: 2 }, 1, 11), direction)
+    assert.equal(pitExit(terrain, { x, y: 1 }, 1, 11), null)
+  }
+})
 
 function scene(w: number): Geometry {
   return {
@@ -89,4 +116,128 @@ test('étiquettes lisibles sur une crête serrée et priorités du hamster actif
       )
     }
   }
+})
+
+test('le cartouche du terrier laisse le hamster posé sur le toit visible', () => {
+  const labels = layoutLabels(
+    [
+      { x: 400, head: 520, y: 480, active: true },
+      { x: 400, head: 390, y: 390, active: false },
+    ],
+    90,
+  )
+  assert(labels[0].left > 445 || labels[0].left + labels[0].w < 355)
+  assert.equal(labels[1].top, 350)
+})
+
+test('la jauge reste à hauteur du hamster dans un terrier, même en bord de cadre', () => {
+  const surface = new Uint16Array(160).fill(44)
+  for (const size of [10, 14]) {
+    const camera = { size, dx: 0, dy: size === 14 ? -348 : 0 }
+    const roof = camera.dy + 44 * size
+    for (const x of [40, 800, width - 40]) {
+      const direction = x < width / 2 ? 'right' : 'left'
+      const focus = size === 14 ? 'active' : 'all'
+      const labels = layoutLabels([{ x, y: roof, head: roof + 4 * size, active: true }], 9 * size)
+      const target = { x, y: roof - 90 }
+      const { left, top, w, h } = chargePlacement(camera, surface, labels, target, { direction, focus })
+      assert(left >= 0 && left + w <= width)
+      assert(top > roof && top <= labels[0].head + 4.5 * size && top + h > labels[0].head + 4.5 * size)
+      assert(left > target.x + 20 || left + w < target.x - 20 || top + h < target.y - 20)
+      if (x === 800) assert(left > x)
+    }
+  }
+})
+
+test('sur un petit écran la jauge reste à gauche du terrier et double sa taille', () => {
+  const camera = { size: 10, dx: 0, dy: 0 }
+  const labels = layoutLabels([{ x: 405, y: 440, head: 480, active: true }], 90)
+  const charge = chargePlacement(
+    camera,
+    new Uint16Array(160).fill(44),
+    labels,
+    { x: 507, y: 426 },
+    { direction: 'right', focus: 'all' },
+    true,
+  )
+  assert.equal(charge.scale, 2)
+  assert(charge.left >= 12 && charge.left + charge.w < 350)
+  assert(charge.top < 525 && charge.top + charge.h > 525)
+})
+
+test('sur une crête à seize hamsters, la jauge reste au-dessus du joueur actif', () => {
+  const players = Array.from({ length: 16 }, (_, i) => ({
+    x: 55 + i * 100,
+    head: 350,
+    y: 350,
+    active: !i,
+  }))
+  const labels = layoutLabels(players, 90)
+  const gauge = chargePlacement(
+    { size: 10, dx: 0, dy: 0 },
+    new Uint16Array(160).fill(44),
+    labels,
+    { x: 195, y: 395 },
+    { direction: 'right', focus: 'all' },
+  )
+  assert(gauge.left <= players[0].x && players[0].x <= gauge.left + gauge.w)
+  assert(gauge.top + gauge.h < labels[0].top - 28)
+})
+
+test('pendant un saut, le corps et le cartouche restent visibles jusqu’au sommet de l’arc', () => {
+  const game = scene(160)
+  const path = [
+    { x: 40, y: 56 },
+    { x: 48, y: 40 },
+    { x: 52, y: 43 },
+  ]
+  Object.assign(game.players[0].hamsters[0], path[0])
+  for (const camera of [viewport(game, 'all', path), shotViewport(game, path, true)]) {
+    for (const feet of path) {
+      const { y } = point(camera, feet)
+      assert(y - camera.size * (game.rules.height + 0.5) >= 179)
+      assert(y + camera.size * 0.5 <= 631)
+    }
+  }
+})
+
+test('une grenade traverse une cavité et rebondit sur ses deux parois avant l’impact', () => {
+  const terrain: Terrain = {
+    width: 9,
+    height: 3,
+    rows: [
+      [[0, 9]],
+      [
+        [0, 2],
+        [6, 3],
+      ],
+      [[0, 9]],
+    ],
+  }
+  const fx: FxEvent = {
+    version: 2,
+    type: 'trajectory',
+    instanceId: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
+    revision: 1,
+    durationMs: 800,
+    points: [
+      { x: 4, y: 1 },
+      { x: 6, y: 1 },
+      { x: 3, y: 1 },
+      { x: 1, y: 1 },
+      { x: 2, y: 2 },
+    ],
+  }
+  assert(!solid(terrain, { x: 2, y: 1 }))
+  assert(solid(terrain, { x: 2, y: 0 }))
+  assert.deepEqual(
+    contacts(terrain, fx).map(({ ms, position }) => [ms, position]),
+    [
+      [200, fx.points[1]],
+      [600, fx.points[3]],
+    ],
+  )
+  assert.deepEqual(sample(fx, 0), fx.points[0])
+  assert.deepEqual(sample(fx, 0.375), { x: 4.5, y: 1 })
+  assert.deepEqual(sample(fx, 1), fx.points.at(-1))
 })

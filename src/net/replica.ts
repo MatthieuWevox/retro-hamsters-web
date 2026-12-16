@@ -26,7 +26,12 @@ export class Replica {
   accept(event: GameEvent) {
     if (event.instanceId !== this.instanceId || event.revision <= (this.state?.revision ?? 0))
       return true
-    if (event.data.state.instanceId !== this.instanceId || event.data.state.revision !== event.revision)
+    if (
+      event.version !== 2 ||
+      event.data.state.version !== 2 ||
+      event.data.state.instanceId !== this.instanceId ||
+      event.data.state.revision !== event.revision
+    )
       return false
     this.newest = Math.max(this.newest, event.revision)
     // Même si une file déborde pendant un GET lent, retenir la dernière révision vue.
@@ -36,7 +41,7 @@ export class Replica {
   }
 
   install(state: State) {
-    if (state.instanceId !== this.instanceId) return false
+    if (state.instanceId !== this.instanceId || state.version !== 2) return false
     this.loading = false
     if (!this.state || state.revision >= this.state.revision) {
       this.state = state

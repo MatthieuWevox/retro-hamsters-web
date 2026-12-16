@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { action, click, create, join, leave, screen, shot, start, state } from './tools'
+import { surface } from './surface'
 
 async function fits(page: Page) {
   const issues = await page.evaluate(() => {
@@ -61,11 +62,19 @@ test('Accueil au clavier, options locales, écran de projection, grandes cartes 
   await expect(a.getByRole('button', { name: 'Vue globale' })).toBeVisible()
   await a.keyboard.press('v')
   await a.keyboard.press('2')
+  await expect(a.getByRole('button', { name: 'Grenade' })).toHaveAttribute('aria-pressed', 'true')
   await a.keyboard.press('ArrowUp')
-  await a.keyboard.press('Equal')
   await expect(a.getByLabel('Angle')).toHaveValue('1')
-  await expect(a.getByLabel('Puissance')).toHaveValue('71')
+  const meter = a.getByRole('meter', { name: 'Puissance' })
+  await expect(meter).toHaveAttribute('aria-valuenow', '0')
   await a.keyboard.press('1')
+  await expect(a.getByRole('button', { name: 'Lance-roquettes' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await a.keyboard.press('3')
+  await expect(a.getByRole('button', { name: 'Pistolet' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(meter).toHaveAttribute('aria-disabled', 'true')
   await action(a, () => a.keyboard.press('Space'))
   await expect(b.getByTestId('active')).toContainText('Camille')
   await expect(a.getByTestId('active')).toContainText('Camille')
@@ -112,16 +121,34 @@ test('Partie tactile en portrait, changement de tour puis pause sans débordemen
   await click(a, 'Petite')
   await click(a, '1')
   await start(a, b)
+  const initial = await surface(a, b)
   await shot(a, 'jeu-portrait')
   await fits(a)
   await a.getByRole('button', { name: 'Centrer' }).tap()
+  await a.getByRole('button', { name: 'Grenade' }).tap()
+  await expect(a.getByRole('button', { name: 'Grenade' })).toHaveAttribute('aria-pressed', 'true')
+  // L'API tap() ne permet pas de garder le doigt posé entre deux images.
+  const touch = await a.context().newCDPSession(a)
+  const box = (await a.getByRole('button', { name: 'Tirer' }).boundingBox())!
+  const finger = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [finger] })
+  await expect(a.locator('.stage')).toHaveAttribute('data-charge', '100')
+  await shot(a, 'grenade-portrait')
+  await touch.send('Input.dispatchTouchEvent', {
+    type: 'touchMove',
+    touchPoints: [{ ...finger, y: box.y - 40 }],
+  })
+  await expect(a.locator('.stage[data-charge]')).toHaveCount(0)
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  expect((await state(b)).revision).toBe(initial.revision)
+  await touch.detach()
   await a.getByRole('button', { name: 'Lance-roquettes' }).tap()
   await shot(a, 'zoom-portrait')
   await a.getByRole('button', { name: 'Pistolet' }).tap()
   await action(a, () => a.getByRole('button', { name: 'Déplacer à droite' }).tap())
   await action(a, () => a.getByRole('button', { name: 'Tirer' }).tap())
   await expect(b.getByTestId('active')).toContainText('Camille')
-  expect((await state(a)).players[1].hamsters[0].hp).toBe(60)
+  expect((await state(a)).players.map((p) => p.hamsters[0].hp)).toEqual([100, 60])
   await leave(b)
   await expect(a.locator('.pause')).toBeVisible()
   await fits(a)

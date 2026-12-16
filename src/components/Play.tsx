@@ -3,9 +3,10 @@ import type { Player, State } from '../../shared/contract'
 import type { Link, LinkView } from '../net/link'
 import type { mount, SceneView } from '../game/scene'
 import { aimAt, height, selected, type Focus, width } from '../game/coordinates'
+import { pitExit, solid } from '../game/ground'
 import { Badge, colors, Modal, Portrait } from './common'
 import { Icon, Item } from './Icons'
-import { Controls, type Aim } from './Controls'
+import { Controls, WatchBar, type Aim } from './Controls'
 import { Options, SoundButton } from './Options'
 import { Chat, Message } from './Social'
 
@@ -36,7 +37,7 @@ function Stage({
     }
   }, [onPaint])
   function target(e: PointerEvent<HTMLDivElement>) {
-    if (!view.canAim || e.button !== 0) return
+    if (!view.canAim || view.charge !== undefined || e.button !== 0) return
     const box = e.currentTarget.getBoundingClientRect()
     aim(
       aimAt(
@@ -154,19 +155,33 @@ function Board({
   )
 }
 
-function WatchBar({ player }: { player: Player }) {
+function BurrowHint({ state }: { state: State }) {
+  const { x, y } = selected(state)!
+  const terrain = state.terrain!
+  const { rules } = state
+  const roof = terrain.rows.some((_, row) => row <= y - rules.height && solid(terrain, { x, y: row }))
+  const exit = pitExit(terrain, { x, y }, rules.climb, rules.rocket.crater)
+  if (!roof && !exit) return null
   return (
-    <div className="watch-bar">
-      <strong>
-        <Icon name="eye" /> Spectateur
-      </strong>
-      <span>
-        <Item rocket={false} /> Pistolet ∞
-      </span>
-      <span>
-        <Item rocket /> Roquettes × {player.inventory.rocket}
-      </span>
-    </div>
+    <p className="burrow-hint hud-box" role="status">
+      {roof ? (
+        <>
+          <Item weapon="rocket" />
+          <span>
+            Vise le plafond à <b>90°</b>. Charge la roquette à <b>100 %</b> pour sortir sans perdre de
+            PV.
+          </span>
+        </>
+      ) : (
+        <>
+          <Icon name="jump" />
+          <span>
+            Pour sortir du trou, <b>saute</b>{' '}
+            {exit === 'left' ? 'à gauche' : exit === 'right' ? 'à droite' : 'à gauche ou à droite'}.
+          </span>
+        </>
+      )}
+    </p>
   )
 }
 
@@ -218,11 +233,18 @@ export function Play({
   const [help, setHelp] = useState(false)
   const [full, setFull] = useState(Boolean(document.fullscreenElement))
   const [aim, setAim] = useState<Aim>({ direction: 'right', angle: 0 })
+  const [weapon, selectWeapon] = useState<keyof Player['inventory']>(state.rules.defaultWeapon)
+  const [charge, setCharge] = useState<number>()
   const [turnId, setTurnId] = useState(0)
   if (turnId !== turn.id) {
     setTurnId(turn.id)
+    setCharge(undefined)
     if (typeof focus === 'object') setFocus('all')
+    selectWeapon(state.rules.defaultWeapon)
     setAim({ direction: active.x < state.terrain!.width / 2 ? 'right' : 'left', angle: 0 })
+  } else if (charge !== undefined && typeof focus === 'object') {
+    // Si on observait un autre hamster, suivre le tireur puis son tir.
+    setFocus('active')
   }
   useEffect(() => {
     const onFull = () => setFull(Boolean(document.fullscreenElement))
@@ -256,7 +278,16 @@ export function Play({
         : mine
           ? 'À toi de jouer'
           : 'Tour adverse'
-  const scene = { state, ...aim, focus, canAim: enabled, change: view.change, effect: view.effect }
+  const scene = {
+    state,
+    ...aim,
+    weapon,
+    focus,
+    canAim: enabled,
+    charge: enabled ? charge : undefined,
+    change: view.change,
+    effect: view.effect,
+  }
   return (
     <main className="play">
       <div className="arena">
@@ -331,18 +362,26 @@ export function Play({
         </header>
         {!spectator && <Message message={view.message} state={state} />}
         <footer className="game-bottom">
-          <Board players={vitals.players} active={team.seat} focus={focus} onFocus={setFocus} />
+          <div className="game-info">
+            <Board players={vitals.players} active={team.seat} focus={focus} onFocus={setFocus} />
+            {enabled && <BurrowHint state={state} />}
+          </div>
           {spectator ? (
             <WatchBar player={team} />
           ) : (
             <Controls
               key={turn.id}
               enabled={enabled}
+              connected={view.stream === 'live'}
+              charge={charge}
+              displayCharge={setCharge}
               link={link}
               state={state}
               team={team}
               aim={aim}
               aimAt={setAim}
+              weapon={weapon}
+              selectWeapon={selectWeapon}
             />
           )}
         </footer>

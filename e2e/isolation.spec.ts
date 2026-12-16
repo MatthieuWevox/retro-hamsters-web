@@ -1,5 +1,17 @@
 import { test, expect } from '@playwright/test'
-import { create, join, screen, session, start, state, click, frames, ready, shot } from './tools'
+import {
+  chargedShot,
+  create,
+  join,
+  screen,
+  session,
+  start,
+  state,
+  click,
+  frames,
+  ready,
+  shot,
+} from './tools'
 
 test('Deux parties actives sur une passerelle, aucun mélange de flux, chat et tours', async ({
   browser,
@@ -31,7 +43,7 @@ test('Deux parties actives sur une passerelle, aucun mélange de flux, chat et t
   await expect(b.locator('.bubble')).toContainText('Bien joué, les rouges !')
   await expect(c.locator('.bubble')).toHaveCount(0)
   await shot(b, 'message')
-  await click(a, 'Tirer')
+  await chargedShot(a, 70)
   await expect(b.getByTestId('active')).toContainText('Léo')
   expect((await state(c)).revision).toBe(before.revision)
   await expect(d.getByTestId('active')).toContainText('Jules')
@@ -45,7 +57,7 @@ test('Deux parties actives sur une passerelle, aucun mélange de flux, chat et t
     expect(monitor.unsafe()).toBe(false)
   }
   expect(monitors[2].frames.some((event) => event.type === 'social')).toBe(false)
-  const forbidden = await a.request.post('/api/v1/adapters', { data: {} })
+  const forbidden = await a.request.post('/api/v2/adapters', { data: {} })
   expect(forbidden.status()).toBe(404)
   await Promise.all([b, c, d].map((p) => p.close()))
 })
