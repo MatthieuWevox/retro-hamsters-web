@@ -1,14 +1,16 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import type { Color, MapSize, Player } from '../../shared/contract'
 
-export const colors: Record<Color, string> = {
-  red: '#ff475b',
-  blue: '#4c95ff',
-  green: '#50eb90',
-  white: '#fff8e4',
-  black: '#191527',
-  yellow: '#ffd332',
-  orange: '#ff862d',
+import { colors, sprite } from '../art/hamster'
+export { colors }
+export function Portrait({ player }: { player: Pick<Player, 'seat' | 'color'> }) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const ctx = ref.current!.getContext('2d')!
+    ctx.clearRect(0, 0, 40, 36)
+    ctx.drawImage(sprite(player.seat, player.color), 0, 0)
+  }, [player.seat, player.color])
+  return <canvas aria-hidden className="portrait" ref={ref} width={40} height={36} />
 }
 export const names: Record<Color, string> = {
   red: 'Rouge',

@@ -1,4 +1,4 @@
-import type { Adapter, Problem, State } from '../shared/contract.js'
+import type { Adapter, Problem, Access } from '../shared/contract.js'
 import { config } from './config.js'
 
 interface Answer {
@@ -59,14 +59,14 @@ export class AdapterClient {
   async verify(gameId: string, token: string) {
     const credentials = await this.credentials()
     const result = await this.request(
-      '/games/' + gameId + '/state',
+      '/games/' + gameId + '/access',
       'GET',
       undefined,
       'Bearer ' + token,
       credentials,
     )
     if (result.status !== 200) throw new AccessError(result.status)
-    return { state: result.body as State, credentials }
+    return { state: result.body as Access, credentials }
   }
 }
 export class AccessError extends Error {

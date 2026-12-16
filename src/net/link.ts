@@ -12,7 +12,7 @@ import type {
   SocialEvent,
   State,
 } from '../../shared/contract'
-import { remember, request, RequestError } from './http'
+import { remember, request, RequestError, type LocalSession } from './http'
 import { Replica } from './replica'
 
 type WithoutIds<T> = T extends Action ? Omit<T, 'turnId' | 'commandId'> : never
@@ -36,6 +36,9 @@ function commandId() {
   ).join('')
 }
 
+// Une réponse associée à un ancien jeton ne peut ni clôturer ni modifier la nouvelle session.
+class Superseded extends Error {}
+
 export class Link {
   private view: View
   private subscribers = new Set<() => void>()
@@ -43,19 +46,25 @@ export class Link {
   private socket?: WebSocket
   private closed = false
   private resuming = false
+  private resumeId?: string
   private needsResume = false
   private syncing = false
   private repeatSync = false
   private heartbeatTimer?: number
+  private pulseMs = 5000
+  private generation = 0
+  private pulsing = false
   private reconnectTimer?: number
   private dismissTimer?: number
   private fx?: FxEvent
   private undoTimer?: number
 
   constructor(
-    session: Admission,
+    saved: LocalSession,
     private exit: (notice?: string) => void,
   ) {
+    const { resumeId, ...session } = saved
+    this.resumeId = resumeId
     this.view = {
       session,
       stream: 'connecting',
@@ -64,6 +73,7 @@ export class Link {
       privateCode: session.role === 'player' ? session.password : undefined,
     }
     this.replica = new Replica(session.instanceId, (state, event) => {
+      if (state.rules.heartbeatMs !== this.pulseMs) this.schedule(state.rules.heartbeatMs)
       const isHost = state.phase === 'lobby' && state.host === this.view.session.seat
       this.update({
         state,
@@ -92,12 +102,20 @@ export class Link {
     clearTimeout(this.dismissTimer)
     this.dismissTimer = window.setTimeout(() => this.update({ notice: undefined }), 4500)
   }
-  private call<T>(suffix: string, method = 'POST', data?: unknown) {
+  private async call<T>(suffix: string, method = 'POST', data?: unknown) {
     const { gameId, token } = this.view.session
-    return request<T>('/' + gameId + '/' + suffix, method, data, token)
+    const generation = this.generation
+    try {
+      const result = await request<T>('/' + gameId + '/' + suffix, method, data, token)
+      if (this.closed || generation !== this.generation) throw new Superseded()
+      return result
+    } catch (error) {
+      if (this.closed || generation !== this.generation) throw new Superseded()
+      throw error
+    }
   }
   private handle(error: unknown) {
-    if (this.closed || this.resuming) return
+    if (this.closed || this.resuming || error instanceof Superseded) return
     if (error instanceof RequestError) {
       switch (error.code) {
         case 'SESSION_AWAY':
@@ -123,9 +141,15 @@ export class Link {
     }
   }
 
+  private schedule(ms: number) {
+    this.pulseMs = ms
+    clearInterval(this.heartbeatTimer)
+    this.heartbeatTimer = window.setInterval(this.pulse, ms)
+  }
+
   start(restore = false) {
-    remember(this.view.session)
-    this.heartbeatTimer = window.setInterval(() => this.pulse(), 5000)
+    remember(this.view.session, this.resumeId)
+    this.schedule(this.pulseMs)
     window.addEventListener('online', this.pulse)
     document.addEventListener('visibilitychange', this.visible)
     if (restore) void this.resume()
@@ -141,26 +165,42 @@ export class Link {
     }
   }
   private pulse = async () => {
-    if (this.closed || this.resuming) return
+    if (this.closed || this.resuming || this.pulsing) return
     if (this.needsResume) return void this.resume()
+    this.pulsing = true
     try {
       const wasOffline = this.view.offline
       const sent = Date.now()
       const ack = await this.call<Ack>('heartbeat')
       if (ack.instanceId !== this.view.session.instanceId) return this.stop('La partie a été remplacée.')
       this.update({ offline: false, offset: ack.serverTime - Math.round((sent + Date.now()) / 2) })
-      if (wasOffline || ack.revision > (this.view.state?.revision ?? 0)) void this.sync()
+      if (
+        wasOffline ||
+        this.replica.waitingForSnapshot ||
+        ack.revision > (this.view.state?.revision ?? 0)
+      )
+        void this.sync()
     } catch (error) {
       this.handle(error)
+    } finally {
+      this.pulsing = false
     }
   }
   private async resume() {
     if (this.closed || this.resuming) return
     this.resuming = this.needsResume = true
+    this.generation++
     this.unplug()
     try {
-      const session = await this.call<Admission>('resume')
+      // Garder le même identifiant jusqu'à l'accusé, même si l'onglet est rechargé entre deux essais.
+      this.resumeId ??= btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))))
+        .replaceAll('+', '-')
+        .replaceAll('/', '_')
+        .replaceAll('=', '')
+      remember(this.view.session, this.resumeId)
+      const session = await this.call<Admission>('resume', 'POST', { resumeId: this.resumeId })
       if (this.closed) return
+      this.resumeId = undefined
       remember(session)
       this.update({ session, offline: false, stream: 'connecting' })
       this.needsResume = false
@@ -184,6 +224,8 @@ export class Link {
     this.replica.begin()
     try {
       const state = await this.call<State>('state', 'GET')
+      if (state.instanceId !== this.view.session.instanceId)
+        return this.stop('La partie a été remplacée.')
       if (!this.replica.install(state)) this.repeatSync = true
       this.update({ offline: false })
     } catch (error) {
@@ -199,6 +241,7 @@ export class Link {
   private unplug() {
     clearTimeout(this.reconnectTimer)
     if (this.socket) {
+      this.socket.onopen = null
       this.socket.onclose = null
       this.socket.onmessage = null
       this.socket.close()
@@ -244,7 +287,7 @@ export class Link {
     }
   }
   private async send(path: string, body?: unknown, method = 'POST') {
-    if (this.closed || this.resuming) return false
+    if (this.closed || this.resuming || this.needsResume) return false
     try {
       const ack = await this.call<Ack | ActionAck>(path, method, body)
       // L'accusé n'est jamais appliqué. Un seul rattrapage si l'événement manque.

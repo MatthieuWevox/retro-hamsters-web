@@ -1,0 +1,711 @@
+main.play {
+  background: radial-gradient(#493061, #140b29 70%);
+}
+.arena {
+  position: relative;
+  width: min(100vw, 177.777svh);
+  aspect-ratio: 16/9;
+  container-type: inline-size;
+  font-size: min(1.25vw, 2.222svh);
+  line-height: 1.15;
+  box-shadow: 0 0 4em #08041d;
+  user-select: none;
+}
+.stage,
+.stage canvas,
+.shade {
+  width: 100% !important;
+  height: 100% !important;
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+.stage {
+  background: #221137;
+}
+.stage.aiming {
+  cursor: crosshair;
+  touch-action: manipulation;
+}
+.shade {
+  pointer-events: none;
+  background: linear-gradient(#170a30a8, transparent 23% 60%, #11082880 85%, #110828);
+}
+.game-top,
+.conditions,
+.play-tools,
+.active-player,
+.teams,
+.team-button,
+.team-vitals > span,
+.controls,
+.trigger,
+.control-group > div,
+.control-group small,
+.watch-bar,
+.watch-bar > span,
+.watch-bar > strong {
+  display: flex;
+  align-items: center;
+}
+.game-top {
+  position: absolute;
+  z-index: 3;
+  inset: 1em 1em auto;
+  justify-content: space-between;
+  align-items: flex-start;
+  pointer-events: none;
+}
+.game-top > * {
+  pointer-events: auto;
+}
+.hud-box,
+.team-button,
+.controls,
+.watch-bar {
+  --out: #100922;
+  --hi: #8666b6;
+  background: linear-gradient(180deg, #372357fa, #201438fb 85%);
+  border: 0.15em solid var(--hi);
+  border-radius: 0.5em;
+  box-shadow:
+    inset 0 0.14em #fff1,
+    inset 0 -0.22em #160d2b,
+    0 0 0 0.2em var(--out),
+    0 0.32em 0 0.16em var(--out);
+}
+.active-player {
+  gap: 0.7em;
+  padding: 0.6em 1em 0.6em 0.35em;
+  min-height: 4.7em;
+}
+.active-player .portrait {
+  width: 3.7em;
+}
+.active-name,
+.unit-health {
+  display: grid;
+  gap: 0.32em;
+  min-width: 0;
+}
+.active-name small,
+.unit-health small,
+.conditions small,
+.control-group small {
+  text-transform: uppercase;
+  letter-spacing: 0.065em;
+  font:
+    0.75em/1.1 'IBM Plex Mono',
+    monospace;
+  color: #d4bee9;
+  white-space: nowrap;
+}
+.active-name small {
+  color: var(--mint);
+}
+.active-name strong,
+.unit-health strong {
+  display: flex;
+  gap: 0.4em;
+  align-items: center;
+  font-size: 1.35em;
+}
+.active-name strong > span:last-child {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 9em;
+}
+.active-name .badge {
+  font-size: 0.68em;
+  height: 1.6em;
+}
+.unit-health {
+  border-left: 2px solid #694986;
+  padding-left: 0.85em;
+  margin-left: 0.15em;
+}
+.unit-health .icon-heart {
+  color: #ff5472;
+  font-size: 0.84em;
+}
+.conditions {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  gap: 0.68em;
+}
+.conditions > div {
+  height: 4.7em;
+  min-width: 6.4em;
+  padding: 0.5em 0.9em;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 0.2em;
+}
+.conditions span {
+  display: flex;
+  align-items: center;
+  gap: 0.42em;
+}
+.clock-box {
+  --hi: #f4ad37;
+  color: var(--gold);
+  min-width: 7.7em !important;
+}
+.clock-box.urgent {
+  --hi: #f95e79;
+  color: #ff7575;
+}
+.clock-box strong {
+  font-size: 2em;
+  line-height: 1;
+}
+.clock-box .icon {
+  font-size: 1.3em;
+}
+.wind span {
+  font: 700 2em/1 var(--title);
+  color: var(--mint);
+  gap: 0.22em;
+}
+.wind .icon {
+  font-size: 0.82em;
+}
+.play-tools {
+  gap: 0.52em;
+}
+.play-tools button {
+  border-color: #9c80c8;
+  background: #251744f2;
+  box-shadow:
+    0 0 0 0.15em #110625,
+    0 0.28em #110625;
+}
+.play-tools > button:first-child {
+  height: 2.55em;
+  min-width: 7.1em;
+}
+.play-tools button .icon {
+  font-size: 1.08em;
+}
+.game-bottom {
+  position: absolute;
+  inset: auto 2.6% 1.45em;
+  display: grid;
+  gap: 1.15em;
+  justify-items: center;
+  pointer-events: none;
+}
+.game-bottom > * {
+  pointer-events: auto;
+}
+.teams {
+  gap: 0.85em;
+  justify-content: center;
+}
+.team-button {
+  gap: 0.65em;
+  padding: 0.58em 0.76em;
+  min-width: 14em;
+  font-size: 0.94em;
+  max-width: 17.2em;
+  background: #1a102fec;
+  --hi: #635085;
+}
+.team-button.active {
+  --hi: var(--team);
+  background: #2c1a47;
+  box-shadow:
+    0 0 0 0.12em #fff8,
+    0 0.3em #110720;
+}
+.team-button .badge {
+  font-size: 1.06em;
+}
+.team-vitals {
+  display: grid;
+  flex: 1;
+  gap: 0.36em;
+}
+.team-vitals > span {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75em;
+  font: 600 0.82em 'IBM Plex Mono';
+  white-space: nowrap;
+}
+.team-vitals b {
+  font: 700 1.38em/1 var(--title);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 7em;
+}
+.team-vitals .life {
+  gap: 0.27em;
+}
+.life > span {
+  flex: 1;
+  display: block;
+  background: #5a4070;
+  height: 0.47em;
+}
+.life i {
+  display: block;
+  height: 100%;
+  background: var(--team);
+  box-shadow: inset 0 0.12em #fff6;
+}
+.controls,
+.watch-bar {
+  justify-content: space-between;
+  gap: 1em;
+  padding: 1em 1.35em;
+  border-radius: 0.72em;
+  --hi: #956ed3;
+}
+.controls {
+  width: 100%;
+  min-width: 0;
+}
+.controls:disabled .control-group {
+  opacity: 0.83;
+}
+.controls:disabled button {
+  opacity: 0.68;
+}
+.controls:disabled .inventory button {
+  opacity: 0.95;
+}
+.control-group {
+  display: grid;
+  gap: 0.55em;
+  min-width: 0;
+}
+.control-group small {
+  justify-content: space-between;
+  line-height: 1.1em;
+}
+.control-group small b {
+  color: var(--mint);
+  font-size: 1.22em;
+}
+.control-group > div {
+  gap: 0.5em;
+  height: 2.85em;
+}
+.control-group button {
+  padding: 0.3em 0.65em;
+  height: 100%;
+}
+.controls button {
+  touch-action: manipulation;
+}
+.walk {
+  width: 3em;
+  touch-action: none !important;
+}
+.walk .icon {
+  font-size: 1.32em;
+}
+.inventory b {
+  font:
+    600 0.92em 'IBM Plex Mono',
+    monospace;
+}
+.inventory button[aria-pressed='true'] {
+  background: #214356;
+  border-color: var(--mint);
+  color: #eaffef;
+  box-shadow:
+    inset 0 -0.2em #127063,
+    0 0.19em #100924;
+}
+.inventory button[aria-pressed='true']:hover:enabled {
+  background: #275367;
+  color: var(--mint);
+}
+.inventory button[aria-pressed='true'] b {
+  color: var(--mint);
+}
+.item-art {
+  width: 2.18em;
+  height: 2em;
+}
+.aim {
+  width: 14%;
+}
+.aim button {
+  padding: 0.2em 0.48em;
+  flex: none;
+  height: 2em;
+}
+.power {
+  width: 11%;
+}
+.inactive {
+  opacity: 0.45;
+}
+.controls input {
+  width: 100%;
+  min-width: 0;
+  cursor: pointer;
+  margin: 0;
+  appearance: none;
+  background: #100829;
+  border-bottom: 0.12em solid #684486;
+  height: 0.64em;
+  border-radius: 3px;
+}
+.controls input::-webkit-slider-thumb {
+  appearance: none;
+  background: var(--mint);
+  height: 1.35em;
+  width: 0.8em;
+  border: 2px solid var(--ink);
+  border-top-color: #bdfff7;
+  border-bottom-color: #047987;
+  box-shadow: 0 0 0 0.12em #100829;
+}
+.controls input::-moz-range-thumb {
+  background: var(--mint);
+  height: 1.35em;
+  width: 0.8em;
+  border: 2px solid var(--ink);
+}
+.controls input:disabled {
+  cursor: default;
+}
+.trigger {
+  gap: 0.7em;
+  align-self: stretch;
+}
+.trigger button {
+  height: 100%;
+  max-height: 3.8em;
+  padding: 0.5em 1em;
+}
+.trigger .primary {
+  font-size: 1.45em;
+  text-transform: uppercase;
+  height: 2.8em;
+}
+.trigger .pass {
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.35em;
+  color: #dfc4ef;
+}
+.watch-bar {
+  gap: 2em;
+  padding: 0.6em 1.6em;
+}
+.watch-bar > span,
+.watch-bar > strong {
+  gap: 0.5em;
+}
+.watch-bar strong {
+  font-size: 1.24em;
+  color: var(--mint);
+}
+.overlay {
+  position: absolute;
+  left: 50%;
+  top: 48%;
+  translate: -50% -50%;
+  text-align: center;
+  display: grid;
+  justify-items: center;
+  gap: 1em;
+  font-size: 1.22em;
+  min-width: 23em;
+  max-width: 75%;
+  background: linear-gradient(#39235d, #221338);
+  animation: pop 0.22s ease-out;
+}
+.overlay h1 {
+  font-size: 2.35em;
+  text-shadow:
+    0 0.06em #bd3b54,
+    0 0.13em #120823;
+  overflow-wrap: anywhere;
+}
+.overlay p {
+  font-size: 0.9em;
+  color: #ead6ff;
+}
+.overlay .primary {
+  font-size: 1.12em;
+  margin-top: 0.3em;
+}
+.medal {
+  font-size: 2.4em;
+  height: 1em;
+  line-height: 1;
+  color: var(--gold);
+  filter: drop-shadow(0 0.07em #bd3b54);
+}
+.final .portrait {
+  width: 5.7em;
+}
+.final .medal {
+  position: absolute;
+  top: 1.4em;
+  left: calc(50% - 3.2em);
+  transform: rotate(-12deg);
+}
+.final::after {
+  content: '✦';
+  position: absolute;
+  top: 1.2em;
+  right: calc(50% - 3em);
+  color: var(--mint);
+  font-size: 2.4em;
+}
+@keyframes pop {
+  from {
+    scale: 0.88;
+    opacity: 0;
+  }
+  to {
+    scale: 1;
+    opacity: 1;
+  }
+}
+
+.team-button.black .life i {
+  background: #211a2b;
+  box-shadow: inset 0 0 0 max(1px, 0.12em) var(--team);
+}
+
+/* Sur un appareil vertical, donner sa propre ligne à la scène plutôt que de réduire tout le pupitre. */
+@media (max-aspect-ratio: 1/1) {
+  .arena {
+    font-size: clamp(10px, 3.15vw, 17px);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'header' 'board' 'footer';
+    aspect-ratio: auto;
+    padding: 1.1em 0;
+    row-gap: 1.2em;
+    box-shadow: none;
+  }
+  .game-top,
+  .game-bottom {
+    position: relative;
+    inset: auto;
+    margin-inline: 1em;
+    display: grid;
+    gap: 1em;
+  }
+  .game-top {
+    grid-area: header;
+    grid-template-columns: minmax(0, 1fr) max-content;
+  }
+  .active-player {
+    font-size: 0.86em;
+    padding-inline: 0.5em;
+    gap: 0.4em;
+    justify-content: space-between;
+  }
+  .active-name {
+    flex: 1;
+  }
+  .active-name small {
+    font-size: 0.77em;
+    letter-spacing: 0.01em;
+  }
+  .active-name strong {
+    font-size: 1.2em;
+    gap: 0.3em;
+  }
+  .unit-health {
+    padding-left: 0.6em;
+    flex: none;
+  }
+  .unit-health strong {
+    font-size: 1.14em;
+  }
+  .active-player .portrait {
+    width: 2.9em;
+  }
+  .conditions {
+    position: static;
+    translate: none;
+    font-size: 0.86em;
+  }
+  .conditions > div {
+    padding-inline: 0.4em;
+    min-width: 4.7em;
+  }
+  .conditions .clock-box {
+    min-width: 6.25em !important;
+  }
+  .conditions .clock-box strong,
+  .conditions .wind span {
+    font-size: 1.64em;
+  }
+  .play-tools {
+    grid-column: span 2;
+    display: flex;
+    justify-content: space-between;
+    gap: 0.35em;
+  }
+  .play-tools > button:first-child {
+    padding-inline: 0.4em;
+    flex: 1;
+  }
+  .play-tools .square,
+  .play-tools > button:first-child {
+    height: 3em;
+  }
+  .play-tools .square {
+    width: 3em;
+  }
+  .play-tools .chat {
+    position: static;
+  }
+  .play-tools .chat-panel {
+    right: 0;
+    width: 100%;
+    top: 100%;
+  }
+  .stage {
+    grid-area: board;
+    position: relative;
+    aspect-ratio: 16/9;
+    height: auto !important;
+    box-shadow: 0 0 0 2px var(--edge);
+  }
+  .shade {
+    display: none;
+  }
+  .game-bottom {
+    grid-area: footer;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.3em;
+  }
+  .teams {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+  .team-button {
+    min-width: 0;
+    max-width: none;
+    padding: 0.7em 0.5em;
+    font-size: 1em;
+  }
+  .team-vitals {
+    min-width: 0;
+  }
+  .team-vitals > span {
+    gap: 0.4em;
+  }
+  .team-vitals b {
+    font-size: 1.3em;
+  }
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 1.3em 0.85em;
+    padding: 1em;
+  }
+  .control-group {
+    align-self: start;
+    grid-column: span 2;
+  }
+  .control-group small {
+    font-size: 0.85em;
+  }
+  .control-group > div {
+    height: 3.3em;
+  }
+  .control-group button {
+    padding: 0.25em 0.4em;
+  }
+  .walk {
+    flex: 1;
+  }
+  .aim,
+  .power {
+    width: 100%;
+    grid-column: span 3;
+  }
+  .inventory {
+    grid-column: span 4;
+  }
+  .inventory button {
+    flex: 1;
+    gap: 0.3em;
+  }
+  .inventory .item-art {
+    width: 1.8em;
+    height: 1.8em;
+  }
+  .inventory button span {
+    font-size: 0.88em;
+  }
+  .aim button {
+    height: 2.8em;
+    width: 2.8em;
+  }
+  .controls input {
+    touch-action: none;
+    height: 1em;
+  }
+  .controls input::-webkit-slider-thumb {
+    height: 2.3em;
+    width: 1.4em;
+  }
+  .trigger {
+    grid-column: span 6;
+  }
+  .trigger .primary {
+    flex: 2;
+  }
+  .trigger .pass {
+    flex: 1;
+    height: 3.9em;
+    flex-direction: row;
+  }
+  .watch-bar {
+    font-size: 0.93em;
+    padding: 0.9em 0.7em;
+    gap: 0.7em;
+  }
+  .watch-bar strong {
+    font-size: 1.12em;
+  }
+  .overlay {
+    position: relative;
+    grid-area: board;
+    inset: auto;
+    place-self: center;
+    translate: none;
+    max-width: 90%;
+    min-width: min(23em, 90vw);
+    padding: 0.9em;
+    gap: 0.65em;
+    font-size: 1em;
+  }
+  .final .portrait {
+    width: 4em;
+  }
+  .final .medal,
+  .final::after {
+    top: 0.6em;
+  }
+  .overlay h1 {
+    font-size: 1.85em;
+  }
+  .play .bubble {
+    top: 21%;
+    max-width: 90%;
+  }
+  .play ~ .alerts {
+    inset: auto 0 1.4em;
+  }
+}

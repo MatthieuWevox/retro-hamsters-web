@@ -1,3 +1,6 @@
+import { Mat } from './Mat'
+import { Icon } from './Icons'
+import { Options } from './Options'
 import { useState, type FormEvent } from 'react'
 import type { Admission, Offer } from '../../shared/contract'
 import { create, join, spectate } from '../net/http'
@@ -50,10 +53,28 @@ export function Home({ login, notice }: { login: (result: Admission) => void; no
     <main className="home">
       <div className="poster">
         <h1 className="sr">Retro Hamsters</h1>
-        <div className="mat" />
-        <nav className="menu" aria-label="Menu principal">
+        <Mat />
+        <span className="light terminal" />
+        <span className="light lamp" />
+        <span className="glint g1" />
+        <span className="glint g2" />
+        <span className="glint g3" />
+        <span className="glint g4" />
+        <span className="cursor" />
+        <nav
+          className="menu"
+          aria-label="Menu principal"
+          onKeyDown={(e) => {
+            if (!['ArrowUp', 'ArrowDown'].includes(e.key)) return
+            e.preventDefault()
+            const buttons = Array.from(e.currentTarget.querySelectorAll('button'))
+            const i = buttons.indexOf(document.activeElement as HTMLButtonElement)
+            buttons[(i + (e.key === 'ArrowDown' ? 1 : buttons.length - 1)) % buttons.length].focus()
+          }}
+        >
           {(Object.keys(titles) as Mode[]).map((key) => (
             <button key={key} onClick={() => show(key)} aria-label={titles[key]}>
+              <Icon name="play" />
               {key === 'create' ? 'Créer' : titles[key]}
             </button>
           ))}
@@ -81,11 +102,13 @@ export function Home({ login, notice }: { login: (result: Admission) => void; no
                     <label className="field">
                       Ton pseudo
                       <input
-                        maxLength={16}
+                        maxLength={32}
                         required
                         autoComplete="nickname"
                         value={name}
-                        onChange={(e) => setName(e.target.value)}
+                        onChange={(e) =>
+                          setName([...e.target.value.normalize('NFC')].slice(0, 16).join(''))
+                        }
                         placeholder="Pseudo"
                       />
                     </label>
@@ -110,6 +133,7 @@ export function Home({ login, notice }: { login: (result: Admission) => void; no
                 </p>
               )}
               <button className="primary wide" disabled={busy}>
+                <Icon name={mode === 'watch' ? 'eye' : 'play'} />
                 {busy
                   ? 'Connexion…'
                   : offer
@@ -123,41 +147,5 @@ export function Home({ login, notice }: { login: (result: Admission) => void; no
         </Modal>
       )}
     </main>
-  )
-}
-
-function Options() {
-  const [sound, setSound] = useState(localStorage.getItem('sound') !== 'off')
-  const [motion, setMotion] = useState(localStorage.getItem('motion') !== 'off')
-  return (
-    <div className="options">
-      <label>
-        <input
-          type="checkbox"
-          checked={sound}
-          onChange={() => {
-            localStorage.setItem('sound', sound ? 'off' : 'on')
-            setSound(!sound)
-          }}
-        />{' '}
-        Effets sonores
-      </label>
-      <label>
-        <input
-          type="checkbox"
-          checked={motion}
-          onChange={() => {
-            localStorage.setItem('motion', motion ? 'off' : 'on')
-            setMotion(!motion)
-          }}
-        />{' '}
-        Animations
-      </label>
-      <p>
-        ← → Déplacer · ↑ ↓ Viser
-        <br />1 / 2 Changer d’objet · Espace Tirer
-        <br />V Vue globale · F Centrer
-      </p>
-    </div>
   )
 }

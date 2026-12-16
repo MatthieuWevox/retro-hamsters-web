@@ -1,13 +1,13 @@
 import { Redis } from 'ioredis'
 import { WebSocket, WebSocketServer } from 'ws'
 import type { Server } from 'node:http'
-import type { Adapter, GameEvent, State } from '../shared/contract.js'
+import type { Adapter, GameEvent, Access } from '../shared/contract.js'
 import { AccessError, type AdapterClient } from './adapter.js'
 import { config } from './config.js'
 
 const subscribed = JSON.stringify({ type: 'subscribed' })
 const offline = JSON.stringify({ type: 'offline' })
-const accessChanges = new Set(['joined', 'resumed', 'paused', 'presenceChanged'])
+const accessChanges = new Set(['joined', 'resumed', 'paused', 'presenceChanged', 'settingsChanged'])
 
 function reject(socket: WebSocket, error: unknown) {
   if (error instanceof AccessError && [401, 403, 404, 409].includes(error.status)) {
@@ -26,12 +26,15 @@ class Reader {
     readonly socket: WebSocket,
     private client: AdapterClient,
     private key: string,
-    private state: State,
+    private state: Access,
   ) {
     this.confirmed = this.accessRevision = state.revision
     socket.on('pong', () => {
       this.alive = true
     })
+  }
+  get isPlayer() {
+    return this.state.role === 'player'
   }
   write(raw: string) {
     if (this.socket.readyState !== WebSocket.OPEN) return
@@ -77,8 +80,19 @@ class Feed {
   readonly readers = new Set<Reader>()
   private redis: Redis
   private live = false
+  private social: string
+  private lastRevision = 0
+  private async subscribeSocial() {
+    if (![...this.readers].some((r) => r.isPlayer)) return
+    try {
+      await this.redis.subscribe(this.social)
+    } catch {
+      /* Un lecteur peut avoir quitté la partie pendant la négociation. */
+    }
+  }
   constructor(id: string, credentials: Adapter) {
     const base = 'rh:game:' + id + ':'
+    this.social = base + 'social'
     this.redis = new Redis({
       host: config.redisHost,
       port: config.redisPort,
@@ -92,7 +106,8 @@ class Feed {
     })
     this.redis.on('ready', async () => {
       try {
-        await this.redis.subscribe(base + 'events', base + 'fx', base + 'social')
+        await this.redis.subscribe(base + 'events', base + 'fx')
+        await this.subscribeSocial()
         if (!this.readers.size) return
         this.live = true
         for (const reader of this.readers) {
@@ -114,8 +129,13 @@ class Feed {
         return
       }
       if (event.instanceId !== id || event.version !== 1) return
-      const verifyAt = channel === base + 'events' && accessChanges.has(event.type) ? event.revision : 0
-      for (const reader of this.readers) reader.enqueue(raw, verifyAt)
+      const logical = channel === base + 'events'
+      const gap = this.lastRevision !== 0 && event.revision > this.lastRevision + 1
+      const verifyAt = logical && (accessChanges.has(event.type) || gap) ? event.revision : 0
+      if (logical) this.lastRevision = event.revision
+      for (const reader of this.readers) {
+        if (channel !== this.social || reader.isPlayer) reader.enqueue(raw, verifyAt)
+      }
     })
   }
   private offline() {
@@ -124,7 +144,10 @@ class Feed {
   }
   add(reader: Reader) {
     this.readers.add(reader)
-    if (this.live) reader.write(subscribed)
+    if (this.live) {
+      if (reader.isPlayer) void this.subscribeSocial()
+      reader.write(subscribed)
+    }
   }
   close() {
     this.redis.disconnect()

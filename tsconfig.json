@@ -12,5 +12,5 @@
     "skipLibCheck": true,
     "types": ["node", "vite/client"]
   },
-  "include": ["src", "shared", "gateway", "test", "e2e", "*.ts"]
+  "include": ["src", "shared", "gateway", "test", "e2e", "checks", "*.ts"]
 }

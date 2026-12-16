@@ -1,0 +1,342 @@
+.lobby {
+  position: relative;
+  isolation: isolate;
+  background:
+    linear-gradient(#130b3470, #15093362),
+    url('./art/bureau.png') center/cover;
+  padding: 1.75em;
+}
+.dashboard {
+  position: relative;
+  width: min(94vw, 64em);
+  font-size: min(18px, 2.035svh, 1.455vw);
+  background: linear-gradient(#38215e, #271643 28% 100%);
+  display: grid;
+  gap: 1.2em;
+  padding: 1.35em 1.7em 1.65em;
+  animation: pop 0.18s ease-out;
+}
+.dashboard h1 {
+  position: absolute;
+  left: 50%;
+  translate: -50% -6%;
+  font-size: 2.7em;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  text-shadow:
+    0 0.06em #e96328,
+    0 0.11em #ae2260,
+    0.085em 0.13em #180d2b;
+}
+.dashboard h1::after,
+.dashboard h1::before {
+  content: '';
+  position: absolute;
+  top: 35%;
+  width: 0.86em;
+  height: 0.1em;
+  background: var(--mint);
+  box-shadow:
+    0 0.19em var(--mint),
+    0 0.38em var(--mint);
+}
+.dashboard h1::before {
+  left: -1.22em;
+}
+.dashboard h1::after {
+  right: -1.22em;
+}
+.dashboard h2 {
+  color: #fff3d4;
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  font-size: 1.6em;
+}
+.dashboard h2 .icon {
+  color: var(--mint);
+  font-size: 0.77em;
+}
+.dashboard h2 > span {
+  font-size: 0.73em;
+  color: var(--mint);
+}
+.spectators,
+.invite > div,
+.slot,
+.identity strong,
+.identity > span,
+.map-preview,
+.palette,
+.settings fieldset,
+.lobby-status {
+  display: flex;
+  align-items: center;
+}
+.spectators {
+  gap: 0.5em;
+  color: #e3daf8;
+  margin-right: 0.42em;
+}
+.spectators .icon {
+  color: var(--mint);
+  font-size: 1.18em;
+}
+.invite {
+  padding: 0.6em 1.12em;
+  min-height: 4.15em;
+  background: #170e2f;
+  border: 0.14em solid #543779;
+  border-radius: 0.52em;
+  box-shadow: inset 0 0.25em #100821;
+}
+.invite > div {
+  gap: 0.85em;
+}
+.invite span {
+  color: #cfb7eb;
+  text-transform: uppercase;
+  font-size: 0.88em;
+  letter-spacing: 0.05em;
+}
+.invite strong {
+  font:
+    600 1.86em/1 'IBM Plex Mono',
+    monospace;
+  color: var(--mint);
+  letter-spacing: 0.12em;
+  min-width: 3.2em;
+}
+.invite button {
+  font-size: 0.93em;
+  height: 2.3em;
+}
+.invite [data-testid='password'] {
+  color: var(--gold);
+  text-align: center;
+}
+.lobby-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2.6em;
+}
+.slots,
+.settings,
+.roster {
+  display: grid;
+  gap: 0.88em;
+}
+.roster {
+  grid-template-rows: auto 1fr auto;
+}
+.slots {
+  gap: 0.55em;
+  grid-template-rows: repeat(4, 1fr);
+}
+.slot {
+  gap: 0.8em;
+  padding: 0.35em 0.8em 0.35em 0.32em;
+  border: 0.14em solid #64458b;
+  background: #342052;
+  border-radius: 0.48em;
+  min-height: 4.55em;
+}
+.slot.own {
+  border-color: var(--mint);
+  background: linear-gradient(90deg, #254056, #332151);
+}
+.slot.empty {
+  color: #ae94cb;
+  background: #21153a;
+  border-style: dashed;
+  border-color: #52326c;
+  justify-content: center;
+}
+.slot.empty .icon {
+  font-size: 0.9em;
+  color: #977db5;
+}
+.identity {
+  display: grid;
+  gap: 0.26em;
+  flex: 1;
+  min-width: 0;
+}
+.identity strong {
+  font-size: 1.27em;
+  gap: 0.5em;
+  min-width: 0;
+}
+.identity strong > span:nth-child(2) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 10em;
+}
+.identity strong small {
+  color: var(--mint);
+  font: 600 0.61em 'IBM Plex Mono';
+  text-transform: uppercase;
+}
+.identity .badge {
+  font-size: 0.64em;
+  height: 1.58em;
+  flex: none;
+}
+.identity > span {
+  font-size: 0.79em;
+  gap: 0.45em;
+  color: #c7addf;
+}
+.identity .icon-crown {
+  color: var(--gold);
+}
+.lobby-status {
+  gap: 0.47em;
+  font-size: 0.83em;
+  color: #cfb9e2;
+}
+.lobby-status.ready {
+  color: var(--mint);
+  background: #1b3c4b;
+  padding: 0.42em 0.65em;
+  border-radius: 0.33em;
+}
+.ready .icon {
+  font-size: 0.85em;
+}
+.palette {
+  gap: 0.53em;
+  min-height: 2.65em;
+}
+.palette span {
+  font-size: 0.9em;
+  margin-right: auto;
+}
+.palette button {
+  padding: 0;
+  width: 2em;
+  height: 2em;
+  border-color: #fff8;
+}
+.palette button:disabled {
+  opacity: 0.52;
+}
+.palette button[aria-pressed='true'] {
+  border-color: white;
+  box-shadow: 0 0 0 0.18em var(--mint);
+}
+.settings fieldset {
+  gap: 0.55em;
+  min-width: 0;
+}
+.settings button {
+  padding: 0.69em 0.2em;
+  flex: 1;
+}
+.settings legend {
+  margin-bottom: 0.55em;
+  font-size: 0.91em;
+  color: #f5e9ff;
+}
+.settings button:disabled {
+  opacity: 0.64;
+}
+.settings button[aria-pressed='true'] {
+  opacity: 1;
+  filter: none;
+  background: linear-gradient(#69ffce 0 55%, #3fe7bf 55%);
+  box-shadow:
+    0 0.2em #16807d,
+    0 0.34em #100822;
+}
+.map-preview {
+  background:
+    linear-gradient(90deg, #160b2bd9, #180c2b25 60%, #170b2ba8),
+    url('./art/bureau.png') center 38% / cover;
+  padding: 0.5em 1em;
+  justify-content: space-between;
+  align-items: flex-end;
+  height: 5.25em;
+  border-radius: 0.42em;
+  border: 2px solid #735296;
+  text-shadow:
+    0 2px #170e2a,
+    0 0 4px #130724;
+}
+.map-preview strong {
+  font-size: 1.45em;
+}
+.map-preview span {
+  font-size: 0.81em;
+}
+.dashboard footer {
+  border-top: 2px solid #533371;
+  padding-top: 1.16em;
+  gap: 0.92em;
+}
+.dashboard footer > span:first-child {
+  margin-right: auto;
+  font-size: 0.9em;
+  color: #dec9fa;
+}
+.dashboard footer button {
+  font-size: 1.18em;
+  padding: 0.75em 1.25em;
+}
+.dashboard .chat-panel {
+  right: -2.7em;
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  .lobby {
+    padding: 1.4em 0.5em;
+  }
+  .dashboard {
+    width: 93vw;
+    max-width: 540px;
+    font-size: clamp(12px, 3vw, 16px);
+    padding: 1em;
+  }
+  .dashboard h1 {
+    font-size: 1.8em;
+  }
+  .dashboard h1::before,
+  .dashboard h1::after {
+    display: none;
+  }
+  .lobby-columns {
+    grid-template-columns: 1fr;
+    gap: 1.4em;
+  }
+  .invite {
+    flex-wrap: wrap;
+  }
+  .invite > div {
+    gap: 0.62em;
+  }
+  .invite strong {
+    font-size: 1.65em;
+  }
+  .dashboard footer {
+    flex-wrap: wrap;
+  }
+  .dashboard footer span:first-child {
+    width: 100%;
+  }
+  .dashboard footer button {
+    flex: 1;
+    padding: 0.8em 0.42em;
+    font-size: 1.1em;
+  }
+  .palette button {
+    width: 1.9em;
+    height: 1.9em;
+  }
+  .dashboard .chat-panel {
+    width: 82vw;
+    right: -3.2em;
+  }
+  .spectators {
+    display: none;
+  }
+}

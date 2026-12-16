@@ -13,13 +13,13 @@
     "dev": "tsx gateway/dev.ts",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test test/*.test.ts",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:recovery": "playwright test -c playwright.recovery.config.ts"
   },
   "dependencies": {
     "@fastify/static": "^11.0.0",
     "@fontsource/ibm-plex-mono": "^5.3.2",
     "@fontsource/pixelify-sans": "^5.3.1",
-    "@fontsource/press-start-2p": "^5.3.1",
     "fastify": "^5.12.10",
     "ioredis": "^5.11.1",
     "phaser": "^3.90.0",

@@ -1,10 +1,15 @@
-import { useEffect, useRef, useState } from 'react'
-import type { State } from '../../shared/contract'
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
+import type { Player, State } from '../../shared/contract'
 import type { Link, LinkView } from '../net/link'
 import type { mount, SceneView } from '../game/scene'
-import { Badge } from './common'
+import { aimAt, height, selected, type Focus, width } from '../game/coordinates'
+import { Badge, colors, Modal, Portrait } from './common'
+import { Icon, Item } from './Icons'
+import { Controls, type Aim } from './Controls'
+import { Options, SoundButton } from './Options'
+import { Chat, Message } from './Social'
 
-function Stage({ view }: { view: SceneView }) {
+function Stage({ view, aim }: { view: SceneView; aim: (aim: Aim) => void }) {
   const element = useRef<HTMLDivElement>(null)
   const scene = useRef<ReturnType<typeof mount>>(undefined)
   const current = useRef(view)
@@ -22,24 +27,161 @@ function Stage({ view }: { view: SceneView }) {
       scene.current?.destroy()
     }
   }, [])
-  return <div ref={element} className="stage" aria-label="Le bureau · terrain de jeu" />
+  function target(e: PointerEvent<HTMLDivElement>) {
+    if (!view.canAim || e.button !== 0) return
+    const box = e.currentTarget.getBoundingClientRect()
+    aim(
+      aimAt(
+        view.state,
+        view.focus,
+        ((e.clientX - box.x) * width) / box.width,
+        ((e.clientY - box.y) * height) / box.height,
+        scene.current?.camera(),
+      ),
+    )
+  }
+  return (
+    <div
+      ref={element}
+      onPointerDown={target}
+      className={'stage' + (view.canAim ? ' aiming' : '')}
+      role="img"
+      aria-busy="true"
+      aria-label="Le bureau · terrain de jeu"
+    />
+  )
 }
 
 function Timer({ state, offset }: { state: State; offset: number }) {
   const [, paint] = useState(0)
   useEffect(() => {
-    const timer = setInterval(() => paint((x) => x + 1), 150)
+    if (state.phase !== 'playing') return
+    const timer = setInterval(() => paint((x) => x + 1), 200)
     return () => clearInterval(timer)
-  }, [])
+  }, [state.phase])
   const turn = state.turn!
+  if (state.result) {
+    const sec = Math.floor(state.elapsedMs / 1000)
+    return (
+      <div className="clock-box hud-box">
+        <span>
+          <Icon name="clock" />
+          <strong>
+            {Math.floor(sec / 60)}′{String(sec % 60).padStart(2, '0')}
+          </strong>
+        </span>
+        <small>Durée</small>
+      </div>
+    )
+  }
   const seconds = Math.max(
     0,
     Math.ceil((turn.deadline === null ? turn.remainingMs : turn.deadline - Date.now() - offset) / 1000),
   )
+  const extra = turn.deadline === null ? 0 : Date.now() + offset - state.serverTime
+  const sudden = state.elapsedMs + extra >= state.rules.suddenDeathMs
   return (
-    <strong className={'timer' + (seconds <= 10 ? ' urgent' : '')} data-testid="seconds">
-      {seconds} s
-    </strong>
+    <div className={'clock-box hud-box' + (seconds <= 10 ? ' urgent' : '')}>
+      <span>
+        <Icon name={state.phase === 'paused' ? 'pause' : 'clock'} />
+        <strong data-testid="seconds">{seconds} s</strong>
+      </span>
+      <small>{sudden ? 'Mort subite' : 'Tour ' + turn.id}</small>
+    </div>
+  )
+}
+
+function Board({
+  players,
+  active,
+  focus,
+  onFocus,
+}: {
+  players: Player[]
+  active: number
+  focus: Focus
+  onFocus: (target: Focus) => void
+}) {
+  function find(player: Player) {
+    const alive = player.hamsters.filter((h) => h.hp)
+    const previous = typeof focus === 'object' && focus.seat === player.seat ? focus.hamster : 0
+    const next = alive.find((h) => h.number > previous) ?? alive[0]
+    if (next) onFocus({ seat: player.seat, hamster: next.number })
+  }
+  return (
+    <aside aria-label="Équipes" className="teams">
+      {players.map((p) => {
+        const health = p.hamsters.reduce((n, h) => n + h.hp, 0)
+        return (
+          <button
+            key={p.seat}
+            title={'Repérer les hamsters de ' + p.name}
+            onClick={() => find(p)}
+            style={{ '--team': p.color === 'black' ? '#d7ccea' : colors[p.color] } as CSSProperties}
+            disabled={!health}
+            className={
+              'team-button' +
+              (active === p.seat ? ' active' : '') +
+              (p.color === 'black' ? ' black' : '')
+            }
+            aria-label={'Repérer ' + p.name}
+          >
+            <Badge player={p} />
+            <span className="team-vitals">
+              <span>
+                <b>{p.name}</b> {health === 0 ? 'Éliminé' : p.connected ? health + ' PV' : 'Absent'}
+              </span>
+              <span className="life">
+                {p.hamsters.map((h) => (
+                  <span key={h.number}>
+                    <i style={{ width: h.hp + '%' }} />
+                  </span>
+                ))}
+              </span>
+            </span>
+          </button>
+        )
+      })}
+    </aside>
+  )
+}
+
+function WatchBar({ player }: { player: Player }) {
+  return (
+    <div className="watch-bar">
+      <strong>
+        <Icon name="eye" /> Spectateur
+      </strong>
+      <span>
+        <Item rocket={false} /> Pistolet ∞
+      </span>
+      <span>
+        <Item rocket /> Roquettes × {player.inventory.rocket}
+      </span>
+    </div>
+  )
+}
+
+function End({ state, home }: { state: State; home: () => void }) {
+  const result = state.result!
+  const winner = result.kind === 'winner' ? state.players.find((p) => p.seat === result.seat) : undefined
+  return (
+    <section className="panel overlay final" role="status">
+      <span className="medal">
+        <Icon name="trophy" />
+      </span>
+      {winner && <Portrait player={winner} />}
+      <h1 data-testid="winner">
+        {result.kind === 'draw' ? 'Égalité !' : 'Victoire de ' + result.name + ' !'}
+      </h1>
+      <p>
+        {state.turn!.id} tour{state.turn!.id > 1 ? 's' : ''} · {Math.floor(state.elapsedMs / 60000)} min{' '}
+        {Math.floor(state.elapsedMs / 1000) % 60} s
+      </p>
+      <button className="primary" onClick={home}>
+        Retour à l’accueil
+      </button>
+    </section>
   )
 }
 
@@ -54,183 +196,161 @@ export function Play({
   state: State
   leave: () => void
 }) {
-  const { turn, terrain } = state
-  const team = state.players.find((p) => p.seat === turn!.seat)!
-  const active = team.hamsters.find((h) => h.number === turn!.hamster)!
+  const turn = state.turn!
+  const team = state.players.find((p) => p.seat === turn.seat)!
+  const active = selected(state)!
   const spectator = view.session.role === 'spectator'
   const mine = team.seat === view.session.seat
   const enabled = mine && state.phase === 'playing' && !view.offline
-  const [global, setGlobal] = useState(true)
-  const [angle, setAngle] = useState(0)
-  const [power, setPower] = useState(70)
-  const [rocket, setRocket] = useState(false)
-  const facing = active.x < terrain!.width / 2 ? 'right' : 'left'
-  const [direction, face] = useState<'right' | 'left'>(facing)
-  const busy = useRef(false)
+  const [focus, setFocus] = useState<Focus>('all')
+  const [help, setHelp] = useState(false)
+  const [full, setFull] = useState(Boolean(document.fullscreenElement))
+  const [aim, setAim] = useState<Aim>({ direction: 'right', angle: 0 })
+  const [turnId, setTurnId] = useState(0)
+  if (turnId !== turn.id) {
+    setTurnId(turn.id)
+    if (typeof focus === 'object') setFocus('all')
+    setAim({ direction: active.x < state.terrain!.width / 2 ? 'right' : 'left', angle: 0 })
+  }
   useEffect(() => {
-    face(facing)
-    setAngle(0)
-    setRocket(false)
-  }, [turn!.id])
-  const move = (side: 'right' | 'left') => {
-    if (!enabled || busy.current) return
-    face(side)
-    busy.current = true
-    void link.act({ kind: 'move', direction: side, steps: 2 }).finally(() => (busy.current = false))
-  }
-  const fire = () => {
-    if (!enabled || busy.current) return
-    busy.current = true
-    void link
-      .act(rocket ? { kind: 'rocket', angle, direction, power } : { kind: 'pistol', angle, direction })
-      .finally(() => (busy.current = false))
-  }
+    const onFull = () => setFull(Boolean(document.fullscreenElement))
+    document.addEventListener('fullscreenchange', onFull)
+    return () => document.removeEventListener('fullscreenchange', onFull)
+  }, [])
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if (e.ctrlKey || e.altKey || e.metaKey || document.querySelector('dialog[open]')) return
       if (e.target instanceof HTMLInputElement && e.target.type !== 'range') return
-      if (e.key.toLowerCase() === 'v') setGlobal(true)
-      if (e.key.toLowerCase() === 'f') setGlobal(false)
-      if (!enabled) return
-      switch (e.key) {
-        case 'ArrowLeft':
-          move('left')
-          break
-        case 'ArrowRight':
-          move('right')
-          break
-        case 'ArrowUp':
-          setAngle((n) => Math.min(90, n + 1))
-          break
-        case 'ArrowDown':
-          setAngle((n) => Math.max(-90, n - 1))
-          break
-        case '1':
-          setRocket(false)
-          break
-        case '2':
-          if (team.inventory.rocket) setRocket(true)
-          break
-        case ' ':
-          if (!e.repeat) fire()
-          break
-        default:
-          return
-      }
-      e.preventDefault()
+      if (e.key.toLowerCase() === 'v') setFocus('all')
+      if (e.key.toLowerCase() === 'f') setFocus('active')
     }
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
-  })
+  }, [])
+  const fullscreen = async () => {
+    try {
+      if (full) await document.exitFullscreen()
+      else await document.documentElement.requestFullscreen()
+    } catch {
+      link.notify('Plein écran non disponible.')
+    }
+  }
+  const status = state.result
+    ? 'Partie terminée'
+    : state.phase === 'paused'
+      ? 'En pause'
+      : state.phase === 'resolving'
+        ? 'Résolution…'
+        : mine
+          ? 'À toi de jouer'
+          : 'Tour adverse'
+  const scene = { state, ...aim, focus, canAim: enabled, change: view.change, effect: view.effect }
   return (
     <main className="play">
       <div className="arena">
-        <Stage view={{ state, angle, direction, global }} />
-        <header className="game-top row">
-          <div className="row" data-testid="active">
-            <Badge player={team} />
-            <strong>{team.name}</strong> · Hamster nº {active.number} · {active.hp} PV
-          </div>
-          <Timer state={state} offset={view.offset} />
-          <span>
-            Vent {turn!.wind < 0 ? '←' : '→'} {Math.abs(turn!.wind)}
-          </span>
-          <button onClick={() => setGlobal(!global)}>{global ? 'Centrer' : 'Vue globale'}</button>
-          <button onClick={leave}>Quitter</button>
-        </header>
-        <aside className="score">
-          {state.players.map((p) => (
-            <div key={p.seat} className="row">
-              <Badge player={p} />
-              {p.name} · {p.hamsters.reduce((n, h) => n + h.hp, 0)} PV
+        <Stage view={scene} aim={setAim} />
+        <div className="shade" />
+        <header className="game-top">
+          <div className="active-player hud-box" data-testid="active">
+            <Portrait player={team} />
+            <div className="active-name">
+              <small>{spectator && state.phase === 'playing' ? 'En jeu' : status}</small>
+              <strong>
+                <Badge player={team} />
+                <span title={team.name}>{team.name}</span>
+              </strong>
             </div>
-          ))}
-        </aside>
-        <footer className="game-bottom">
-          <div className="row">
-            <strong>
-              {spectator
-                ? 'Spectateur'
-                : state.phase === 'resolving'
-                  ? 'Résolution…'
-                  : mine
-                    ? 'À toi de jouer'
-                    : 'Tour de ' + team.name}
-            </strong>
-            <span>Pistolet ∞</span>
-            <span>Roquettes × {team.inventory.rocket}</span>
+            <div className="unit-health">
+              <small>Hamster nº {active.number}</small>
+              <strong>
+                <Icon name="heart" /> {active.hp} PV
+              </strong>
+            </div>
           </div>
-          {!spectator && (
-            <fieldset disabled={!enabled} className="row controls">
-              <button aria-label="Déplacer à gauche" onClick={() => move('left')}>
-                ←
-              </button>
-              <button aria-label="Déplacer à droite" onClick={() => move('right')}>
-                →
-              </button>
-              <button aria-pressed={!rocket} onClick={() => setRocket(false)}>
-                Pistolet
-              </button>
+          <div className="conditions">
+            <Timer state={state} offset={view.offset} />
+            <div className="wind hud-box">
+              <span>
+                <Icon name="wind" reverse={turn.wind < 0} />
+                {Math.abs(turn.wind)}
+              </span>
+              <small>Vent {turn.wind === 0 ? 'nul' : turn.wind < 0 ? '←' : '→'}</small>
+            </div>
+          </div>
+          <div className="play-tools">
+            <button
+              onClick={() => setFocus(focus === 'all' ? 'active' : 'all')}
+              title="Centrer (F) ou voir toute la carte (V)"
+            >
+              <Icon name={focus === 'all' ? 'focus' : 'map'} />
+              {focus === 'all' ? 'Centrer' : 'Vue globale'}
+            </button>
+            {!spectator && !state.result && (
+              <Chat link={link} live={view.stream === 'live' && !view.offline} />
+            )}
+            <SoundButton />
+            {document.fullscreenEnabled && (
               <button
-                aria-pressed={rocket}
-                disabled={!team.inventory.rocket}
-                onClick={() => setRocket(true)}
+                className="square"
+                title={full ? 'Réduire' : 'Plein écran'}
+                aria-label={full ? 'Réduire' : 'Plein écran'}
+                onClick={fullscreen}
               >
-                Lance-roquettes
+                <Icon name="fullscreen" />
               </button>
-              <button
-                aria-label="Changer de direction"
-                onClick={() => face(direction === 'right' ? 'left' : 'right')}
-              >
-                {direction === 'right' ? 'Visée →' : '← Visée'}
-              </button>
-              <label>
-                Angle {angle}°{' '}
-                <input
-                  type="range"
-                  min={-90}
-                  max={90}
-                  value={angle}
-                  onChange={(e) => setAngle(+e.target.value)}
-                />
-              </label>
-              {rocket && (
-                <label>
-                  Puissance {power}{' '}
-                  <input
-                    type="range"
-                    min={10}
-                    max={100}
-                    value={power}
-                    onChange={(e) => setPower(+e.target.value)}
-                  />
-                </label>
-              )}
-              <button className="primary" onClick={fire}>
-                Tirer
-              </button>
-              <button onClick={() => link.act({ kind: 'pass' })}>Passer</button>
-            </fieldset>
+            )}
+            <button
+              className="square"
+              aria-label="Aide"
+              title="Aide et options"
+              onClick={() => setHelp(true)}
+            >
+              <Icon name="help" />
+            </button>
+            <button
+              className="square"
+              aria-label="Quitter"
+              title="Quitter"
+              onClick={state.result ? link.leave : leave}
+            >
+              <Icon name="exit" />
+            </button>
+          </div>
+        </header>
+        {!spectator && <Message message={view.message} state={state} />}
+        <footer className="game-bottom">
+          <Board players={state.players} active={team.seat} focus={focus} onFocus={setFocus} />
+          {spectator ? (
+            <WatchBar player={team} />
+          ) : (
+            <Controls
+              key={turn.id}
+              enabled={enabled}
+              link={link}
+              state={state}
+              team={team}
+              aim={aim}
+              aimAt={setAim}
+            />
           )}
         </footer>
         {state.phase === 'paused' && (
-          <section className="panel overlay pause">
+          <section className="panel overlay pause" role="status">
+            <span className="medal">
+              <Icon name="pause" />
+            </span>
             <h2>Partie en pause</h2>
             <p>
-              En attente de {team.name} · équipe {team.seat}
+              En attente de <strong>{team.name}</strong> · équipe {team.seat}
             </p>
-            <p>Temps gelé · {Math.ceil(turn!.remainingMs / 1000)} s</p>
+            <p>Temps gelé · {Math.ceil(turn.remainingMs / 1000)} s</p>
           </section>
         )}
-        {state.result && (
-          <section className="panel overlay final">
-            <h1 data-testid="winner">
-              {state.result.kind === 'draw' ? 'Égalité !' : 'Victoire de ' + state.result.name + ' !'}
-            </h1>
-            <button className="primary" onClick={link.leave}>
-              Retour à l’accueil
-            </button>
-          </section>
+        {state.result && <End state={state} home={link.leave} />}
+        {help && (
+          <Modal title="Aide et options" close={() => setHelp(false)}>
+            <Options spectator={spectator} />
+          </Modal>
         )}
       </div>
     </main>

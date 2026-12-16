@@ -115,58 +115,6 @@ fieldset {
   place-items: center;
   min-height: 100svh;
 }
-.home {
-  background: #130b26;
-}
-.poster {
-  position: relative;
-  width: min(100vw, 177.68svh);
-  aspect-ratio: 1672/941;
-  background: url('../docs/accueil-reference.png') center/100% no-repeat;
-  container-type: inline-size;
-}
-.mat {
-  position: absolute;
-  top: 54%;
-  bottom: 4%;
-  left: 29%;
-  right: 29%;
-  background: linear-gradient(180deg, #45214e, #25123b);
-  clip-path: polygon(15% 0, 85% 0, 100% 100%, 0 100%);
-}
-.menu {
-  position: absolute;
-  display: grid;
-  inset: 54.3% 37% 16%;
-  grid-template-rows: repeat(4, 1fr);
-}
-.menu button {
-  position: relative;
-  border: 0;
-  background: none;
-  color: #fff2d6;
-  font: 700 3cqw/0.98 var(--title);
-  text-transform: uppercase;
-  box-shadow: none;
-  border-radius: 0;
-  padding: 0;
-}
-.menu button:hover,
-.menu button:focus-visible,
-.menu:not(:hover):not(:focus-within) button:first-child {
-  background: var(--gold);
-  color: var(--ink);
-}
-.slogan {
-  position: absolute;
-  bottom: 5%;
-  left: 0;
-  right: 0;
-  text-align: center;
-  text-transform: uppercase;
-  color: var(--mint);
-  font: 700 1.6cqw var(--title);
-}
 .panel {
   padding: 1.55em;
   background: #251744;
@@ -236,58 +184,6 @@ input:not([type='checkbox'], [type='range']) {
   display: grid;
   gap: 1em;
 }
-.lobby {
-  background:
-    linear-gradient(#1b0e3555, #1b0e35aa),
-    url('../docs/accueil-reference.png') center/cover;
-}
-.dashboard {
-  width: min(94vw, 62em);
-  font-size: min(1rem, 2.1svh);
-  display: grid;
-  gap: 1.3em;
-}
-.invite {
-  padding: 1em;
-  background: var(--ink);
-  border-radius: 8px;
-}
-.invite strong {
-  font-size: 1.7em;
-  color: var(--mint);
-  letter-spacing: 0.1em;
-}
-.lobby-columns {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 2em;
-}
-.slots,
-.settings {
-  display: grid;
-  gap: 0.6em;
-}
-.slots {
-  margin: 0.8em 0;
-}
-.slot {
-  display: flex;
-  align-items: center;
-  gap: 0.8em;
-  padding: 0.55em 0.8em;
-  border: 2px solid #674994;
-  background: #39205b;
-  border-radius: 6px;
-  min-height: 4em;
-}
-.slot.own {
-  border-color: var(--mint);
-}
-.slot.empty {
-  color: #b599d4;
-  background: #21173e;
-  border-style: dashed;
-}
 .badge {
   font: 700 1.12em var(--title);
   display: inline-grid;
@@ -297,101 +193,141 @@ input:not([type='checkbox'], [type='range']) {
   border: 2px solid #fff9;
   border-radius: 4px;
 }
-.identity {
-  display: grid;
-  gap: 0.2em;
-  flex: 1;
+.icon {
+  width: 1em;
+  height: 1em;
+  flex: none;
+  vertical-align: -0.1em;
 }
-.identity strong {
-  font-size: 1.16em;
+.icon.reversed {
+  transform: scaleX(-1);
 }
-.identity small {
-  color: #c6addd;
-}
-.ready {
-  color: var(--mint);
-}
-.palette,
-.settings fieldset {
-  display: flex;
-  gap: 0.5em;
-  align-items: center;
-}
-.palette button {
-  padding: 0;
-  width: 2em;
-  height: 2em;
-  border-color: #fff8;
-}
-.palette button:disabled {
-  opacity: 0.23;
-}
-.palette button[aria-pressed='true'] {
-  border-color: white;
-  box-shadow: 0 0 0 2px var(--mint);
-}
-.settings button {
-  padding: 0.62em 0.2em;
-  flex: 1;
-}
-.settings legend {
-  margin-bottom: 0.5em;
-}
-.arena {
-  position: relative;
-  width: min(100vw, 177.777svh);
-  aspect-ratio: 16/9;
-  container-type: inline-size;
-  font-size: min(1.25vw, 2.22svh);
-}
-.stage,
-.stage canvas {
-  width: 100% !important;
-  height: 100% !important;
-  position: absolute;
-  inset: 0;
+.portrait {
+  width: 3.7em;
+  height: auto;
+  image-rendering: pixelated;
   display: block;
+  flex: none;
 }
-.game-top,
-.game-bottom,
-.score {
-  position: absolute;
-  background: #1a102fef;
-  padding: 0.8em 1em;
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45em;
+  line-height: 1.05;
+  transition:
+    background 0.12s,
+    border-color 0.12s,
+    translate 0.12s;
 }
-.game-top {
-  top: 0;
-  width: 100%;
-  font-size: 1.1em;
+button.square {
+  height: 2.55em;
+  width: 2.55em;
+  padding: 0;
+  flex: none;
 }
-.score {
-  top: 12%;
-  left: 1%;
-  border-radius: 6px;
-  display: grid;
-  gap: 0.4em;
+button[aria-pressed='true']:enabled:hover {
+  color: #291444;
+  background: #a5ffe9;
 }
-.game-bottom {
-  bottom: 0;
-  width: 100%;
-  display: grid;
-  gap: 0.8em;
+button.primary {
+  background: linear-gradient(#ffdf44 0 52%, #ffcb21 52%);
+  text-shadow: 0 1px #fff3a6;
 }
-.timer {
-  font-size: 2em;
-  color: var(--gold);
+.options label {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
 }
-.game-bottom input {
-  width: 7em;
+.options input {
+  width: 1.3em;
+  height: 1.3em;
   accent-color: var(--mint);
 }
-.overlay {
+.options h3 {
+  margin: 0.5em 0 0;
+  color: var(--gold);
+  font: 700 1.3em var(--title);
+}
+.options dl {
+  display: grid;
+  grid-template-columns: 6em 1fr;
+  gap: 0.5em;
+  font-size: 0.88em;
+  margin: 0;
+}
+.options dt {
+  color: var(--mint);
+}
+.options dd {
+  margin: 0;
+}
+.options p {
+  font-size: 0.86em;
+  color: #e5ccfa;
+}
+.chat {
+  position: relative;
+  display: flex;
+}
+.chat-panel {
   position: absolute;
-  left: 50%;
-  top: 50%;
-  translate: -50% -50%;
-  text-align: center;
+  top: calc(100% + 1em);
+  right: 0;
+  width: 25em;
   display: grid;
   gap: 1em;
-  font-size: 1.3em;
+  z-index: 4;
+  padding: 1em;
+}
+.emotes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5em;
+}
+.chat input {
+  min-width: 0;
+}
+.bubble {
+  position: absolute;
+  top: 16%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--ink);
+  border: 2px solid #8e63bd;
+  border-radius: 6px;
+  max-width: 60%;
+  padding: 0.55em 1em;
+  text-align: center;
+  z-index: 1;
+  overflow-wrap: anywhere;
+  box-shadow: 0 3px #10071f;
+}
+.bubble strong {
+  color: var(--mint);
+  margin-right: 0.5em;
+}
+:root[data-motion='off'] *,
+:root[data-motion='off'] *::before,
+:root[data-motion='off'] *::after {
+  transition: none !important;
+  animation: none !important;
+}
+/* Les alertes réseau ne masquent ni le compte à rebours, ni les commandes. */
+.alerts {
+  position: fixed;
+  inset: auto 0 0.7em;
+  display: grid;
+  justify-items: center;
+  gap: 0.35em;
+  pointer-events: none;
+  z-index: 10;
+}
+.alerts > * {
+  position: static;
+  transform: none;
+  text-align: center;
+}
+.play ~ .alerts {
+  inset: calc(50svh - min(19.8vw, 35.2svh)) 0 auto;
 }

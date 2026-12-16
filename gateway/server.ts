@@ -8,7 +8,7 @@ export async function server(serveFiles = true) {
   const app = Fastify({ logger: false, bodyLimit: 2048, requestTimeout: 10000 })
   const client = new AdapterClient()
   const close = streams(app.server, client)
-  app.addHook('onClose', async () => close())
+  app.addHook('preClose', async () => close())
   app.addHook('onRequest', async (req, reply) => {
     reply.header('X-Content-Type-Options', 'nosniff')
     reply.header('Referrer-Policy', 'no-referrer')
