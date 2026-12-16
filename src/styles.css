@@ -1,3 +1,12 @@
+/* Les petits chiffres en pixel art se confondent sur un projecteur. Réutiliser la police
+   des étiquettes du terrain sans modifier le dessin des titres ni charger une autre fonte. */
+@font-face {
+  font-family: 'Chiffres';
+  src: url('@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-600-normal.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+0030-0039;
+}
 :root {
   font-family: 'IBM Plex Mono', monospace;
   color: #fff4d7;
@@ -7,7 +16,7 @@
   --ink: #180e2f;
   --violet: #452568;
   --edge: #9170cb;
-  --title: 'Pixelify Sans', monospace;
+  --title: 'Chiffres', 'Pixelify Sans', monospace;
   color-scheme: dark;
   font-synthesis: none;
 }

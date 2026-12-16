@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Geometry } from '../src/game/coordinates'
-import { aimAt, point, TrackingCamera, viewport, width } from '../src/game/coordinates'
+import { aimAt, point, shotViewport, TrackingCamera, viewport, width } from '../src/game/coordinates'
+import { layoutLabels } from '../src/game/labels'
 
 function scene(w: number): Geometry {
   return {
@@ -46,7 +47,27 @@ test('coordonnées de visée dans les deux sens et pendant un changement de zoom
   assert.deepEqual(camera.frame(a, 251, false), a)
 })
 
-import { layoutLabels } from '../src/game/labels'
+test('en vue centrée, un trajet proche reste fixe et un long trajet tient entre les commandes', () => {
+  const game = scene(480)
+  const start = { x: 10, y: 131 }
+  const near = [start, { x: 55, y: 120 }]
+  assert.deepEqual(shotViewport(game, near), viewport(game, 'active'))
+  for (const path of [
+    [start, { x: 330, y: 0 }, { x: 447, y: 141 }],
+    [
+      { x: 478, y: 190 },
+      { x: 0, y: 201 },
+    ],
+  ]) {
+    const camera = shotViewport(game, path)
+    for (const sample of path) {
+      const { x, y } = point(camera, sample)
+      assert(x >= 79 && x <= width - 79)
+      assert(y >= 184 && y <= 586)
+    }
+  }
+})
+
 test('étiquettes lisibles sur une crête serrée et priorités du hamster actif', () => {
   const units = Array.from({ length: 16 }, (_, i) => ({
     x: 20 + i * 24,

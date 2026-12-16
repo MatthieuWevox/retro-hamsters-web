@@ -54,6 +54,7 @@ export function Controls({ enabled, link, state, team, aim, aimAt }: Props) {
   const [power, setPower] = useState(Math.max(minPower, Math.min(70, maxPower)))
   const [rocket, setRocket] = useState(false)
   const busy = useRef(false)
+  const nextStep = useRef(0)
   const { direction, angle } = aim
   const move = (side: Aim['direction']) => {
     if (!enabled || busy.current) return
@@ -91,10 +92,13 @@ export function Controls({ enabled, link, state, team, aim, aimAt }: Props) {
       const key = e.code === 'Digit1' ? '1' : e.code === 'Digit2' ? '2' : e.key.toLowerCase()
       switch (key) {
         case 'arrowleft':
-          move('left')
-          break
         case 'arrowright':
-          move('right')
+          // La répétition du système peut dépasser 30 Hz. Laisser passer les frappes
+          // individuelles et cadencer uniquement le maintien, comme sur les boutons.
+          if (!e.repeat || performance.now() >= nextStep.current) {
+            nextStep.current = performance.now() + 185
+            move(key === 'arrowright' ? 'right' : 'left')
+          }
           break
         case 'arrowup':
           aimAt({ ...aim, angle: Math.min(90, angle + 1) })

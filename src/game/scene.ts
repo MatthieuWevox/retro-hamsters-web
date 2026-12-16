@@ -3,7 +3,15 @@ import type { FxEvent, GameEvent, State } from '../../shared/contract'
 import { preferences, sound } from '../sound'
 import room from '../art/bureau.png'
 import { GroundArt } from './ground'
-import { height, selected, type Focus, viewport, width, TrackingCamera } from './coordinates'
+import {
+  height,
+  selected,
+  type Focus,
+  viewport,
+  shotViewport,
+  width,
+  TrackingCamera,
+} from './coordinates'
 import { burst, confetti, type Flight, stars, trajectory } from './effects'
 import { overview } from './overview'
 import { drawPieces, reticle } from './pieces'
@@ -49,9 +57,24 @@ export function mount(parent: HTMLElement, initial: SceneView) {
       if (action && next.state.revision === prev.revision + 1) {
         sound(action.kind)
         this.flight = preferences.motion
-          ? { previous: prev, action, fx: next.effect, start: time, hit: false }
+          ? {
+              previous: prev,
+              action,
+              fx: next.effect,
+              start: time,
+              hit: false,
+              overview: next.effect && shotViewport(prev, next.effect.points),
+            }
           : undefined
       } else {
+        // Une arrivée en tant que spectateur ne doit pas faire disparaître un vol en cours.
+        if (
+          prev.phase === 'resolving' &&
+          next.state.phase === 'resolving' &&
+          prev.turn?.id === next.state.turn?.id &&
+          prev.resolutionUntil === next.state.resolutionUntil
+        )
+          return
         this.flight = undefined
         if (next.state.result && !prev.result) sound('win')
         else if (next.state.phase === 'paused') sound('alert')
@@ -82,7 +105,9 @@ export function mount(parent: HTMLElement, initial: SceneView) {
       c.clearRect(0, 0, width, height)
       const t = preferences.motion ? time : 0
       stars(c, t)
-      const camera = { ...tracking.frame(viewport(visible, focus), time, this.motion) }
+      const target =
+        focus === 'active' && this.flight?.overview ? this.flight.overview : viewport(visible, focus)
+      const camera = { ...tracking.frame(target, time, this.motion) }
       if (
         this.flight?.action.kind === 'rocket' &&
         elapsed >= 0 &&

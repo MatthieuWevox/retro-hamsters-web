@@ -86,3 +86,40 @@ test('Petite, quatre équipes et seize hamsters sur un écran 1 280 × 720', asy
   for (const p of players) await expect(p.getByTestId('active')).toContainText('Milo')
   await Promise.all(players.map((p) => p.close()))
 })
+
+test('Vol en vue centrée sur la carte géante et arrivée d’un spectateur pendant la résolution', async ({
+  browser,
+  page: a,
+  baseURL,
+}) => {
+  const b = await screen(browser, baseURL),
+    v = await screen(browser, baseURL)
+  await a.goto('/')
+  const invitation = await create(a)
+  await join(b, invitation, 'Camille')
+  await click(a, 'Géante')
+  await click(a, '1')
+  await start(a, b)
+  await click(a, 'Centrer')
+  await click(a, 'Lance-roquettes')
+  await a.getByLabel('Angle').fill('35')
+  await a.getByLabel('Puissance').fill('84')
+  await click(v, 'Spectateur')
+  await v.getByLabel('ID de partie').fill(invitation.id)
+  await shot(a, 'centrage')
+  await click(a, 'Tirer')
+  await expect(a.getByTestId('active')).toContainText('Résolution')
+  await expect(a.getByRole('button', { name: 'Tirer' })).toBeDisabled()
+  await click(v, 'Regarder')
+  await shot(a, 'vol')
+  for (const p of [a, b, v]) {
+    await expect(p.getByTestId('active')).toContainText('Camille', { timeout: 10000 })
+    const after = await state(p)
+    expect(after.turn?.id).toBe(2)
+    expect(after.players[0].inventory.rocket).toBe(2)
+    expect(after.spectators).toBe(1)
+  }
+  await shot(a, 'apres-vol')
+  await leave(v)
+  await Promise.all([b.close(), v.close()])
+})

@@ -42,6 +42,36 @@ export function viewport(state: Geometry, focus: Focus) {
   return { size, dx, dy }
 }
 export type Camera = ReturnType<typeof viewport>
+
+// En mode centré, garder le départ, l'apogée et l'impact à l'écran jusqu'au changement
+// de tour. Le cadrage vient uniquement des échantillons déjà validés par le serveur.
+export function shotViewport(state: Geometry, points: readonly Point[]): Camera {
+  const original = viewport(state, 'active')
+  if (!points.length) return original
+  let left = Infinity,
+    right = -Infinity,
+    top = Infinity,
+    bottom = -Infinity
+  for (const p of points) {
+    left = Math.min(left, p.x + 0.5)
+    right = Math.max(right, p.x + 0.5)
+    top = Math.min(top, p.y + 0.5)
+    bottom = Math.max(bottom, p.y + 0.5)
+  }
+  const size = Math.min(
+    original.size,
+    (width - 160) / Math.max(1, right - left),
+    400 / Math.max(1, bottom - top),
+  )
+  // Ne pas faire bouger la caméra lors d'un tir court. Retenir la translation minimale.
+  const origin = point(original, points[0])
+  const preferredX = origin.x - (points[0].x + 0.5) * size
+  const preferredY = origin.y - (points[0].y + 0.5) * size
+  const dx = Math.max(80 - left * size, Math.min(preferredX, width - 80 - right * size))
+  const dy = Math.max(185 - top * size, Math.min(preferredY, 585 - bottom * size))
+  return { size, dx: Math.round(dx), dy: Math.round(dy) }
+}
+
 export function point(camera: Camera, p: Point) {
   return {
     x: Math.round(camera.dx + (p.x + 0.5) * camera.size),

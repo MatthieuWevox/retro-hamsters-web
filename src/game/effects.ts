@@ -1,7 +1,14 @@
 import type { ActionReport, FxEvent, State } from '../../shared/contract'
 import { point, type Camera } from './coordinates'
 
-export type Flight = { previous: State; action: ActionReport; start: number; fx?: FxEvent; hit: boolean }
+export type Flight = {
+  previous: State
+  action: ActionReport
+  start: number
+  fx?: FxEvent
+  hit: boolean
+  overview?: Camera
+}
 type Pen = CanvasRenderingContext2D
 
 export function trajectory(c: Pen, camera: Camera, flight: Flight, time: number) {
@@ -25,7 +32,43 @@ export function trajectory(c: Pen, camera: Camera, flight: Flight, time: number)
     }
   }
   c.globalAlpha = 1
-  const p = point(camera, fx.points[Math.floor(end)])
+  const index = Math.floor(end)
+  const here = fx.points[index],
+    next = fx.points[index + 1] ?? here
+  const p = point(camera, {
+    x: here.x + (next.x - here.x) * (end - index),
+    y: here.y + (next.y - here.y) * (end - index),
+  })
+  if (rocket) {
+    const tail = fx.points[Math.max(0, index - 2)]
+    const nose = fx.points[Math.min(fx.points.length - 1, index + 3)]
+    c.save()
+    c.translate(p.x, p.y)
+    // Seize angles pour conserver le trait pixel et éviter le tremblement d'un échantillon à l'autre.
+    const angle = Math.atan2(nose.y - tail.y, nose.x - tail.x)
+    c.rotate((Math.round((angle * 8) / Math.PI) * Math.PI) / 8)
+    const flare = Math.floor(time / 55) % 2 ? 10 : 16
+    c.fillStyle = '#ff7426'
+    c.fillRect(-14 - flare, -4, flare + 6, 8)
+    c.fillStyle = '#fff57b'
+    c.fillRect(-10 - flare, -2, flare, 4)
+    c.fillStyle = '#170e30'
+    c.fillRect(-15, -12, 9, 24)
+    c.fillRect(-12, -9, 22, 18)
+    c.fillRect(10, -6, 6, 12)
+    c.fillRect(16, -3, 3, 6)
+    c.fillStyle = '#fe415b'
+    c.fillRect(-12, -9, 4, 18)
+    c.fillRect(5, -6, 5, 12)
+    c.fillRect(10, -3, 6, 6)
+    c.fillStyle = '#af9ade'
+    c.fillRect(-8, -6, 13, 12)
+    c.fillStyle = '#fff9e8'
+    c.fillRect(-8, -6, 13, 7)
+    c.fillRect(5, -4, 5, 2)
+    c.restore()
+    return
+  }
   c.fillStyle = '#ff5a27'
   c.fillRect(p.x - 6, p.y - 6, 13, 13)
   c.fillStyle = '#fffb8c'
