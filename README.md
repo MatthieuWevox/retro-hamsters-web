@@ -4,6 +4,12 @@
 
 Jouer à deux, trois ou quatre dans une chambre informatique des années 90. Le client contient l’interface React, le plateau Phaser et la passerelle Node.js qui relie les navigateurs au service de jeu. Consulter les [captures et résultats de recette](docs/RECETTE.md).
 
+## Déploiement HTTPS sur Scaleway
+
+Suivre le [guide du serveur](https://github.com/MatthieuWevox/retro-hamsters-server/blob/e5419e618eca6ea21671ea04bba61d5194dafffb/deploy/README.md) fourni avec l’archive de déploiement. Dans les deux dépôts voisins, exécuter `./deploy/scaleway` depuis le serveur. Caddy relaie l’interface, l’API publique et `/stream` vers la passerelle. Elle seule dialogue avec le moteur et Redis pour le compte des navigateurs. La même origine HTTPS sert le jeu et les événements WebSocket sécurisés.
+
+Le [Dockerfile](Dockerfile) compile les ressources avec Node 24, puis installe la passerelle dans une image sans outils de développement. Phaser, React et les polices sont intégrés au client par Vite. Conserver les dépendances de développement pour compiler. La commande `npm run serve` utilise les fichiers déjà construits.
+
 ## Lancement
 
 Utiliser le serveur et les adaptateurs compatibles avec le protocole **2.0**. Cette révision change les commandes, les inventaires et la version des messages. Les sessions du protocole précédent ne sont pas reprises.
