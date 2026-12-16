@@ -48,6 +48,7 @@ export class Link {
   private resuming = false
   private resumeId?: string
   private needsResume = false
+  private resumed = false
   private syncing = false
   private repeatSync = false
   private heartbeatTimer?: number
@@ -75,6 +76,7 @@ export class Link {
     this.replica = new Replica(session.instanceId, (state, event) => {
       if (state.rules.heartbeatMs !== this.pulseMs) this.schedule(state.rules.heartbeatMs)
       const isHost = state.phase === 'lobby' && state.host === this.view.session.seat
+      const previous = this.view.state
       this.update({
         state,
         change: event,
@@ -82,6 +84,15 @@ export class Link {
         privateCode: isHost ? this.view.privateCode : undefined,
         offset: state.serverTime - Date.now(),
       })
+      if (state.phase === 'playing') {
+        const { session } = this.view
+        if (session.role === 'player' && (this.resumed || !previous)) {
+          this.notify('Place reprise · Tu joues sous le nom de ' + session.name)
+        } else if (previous?.phase === 'paused' && previous.turn?.id === state.turn?.id) {
+          this.notify('Partie reprise · Équipe ' + state.turn!.seat)
+        }
+      }
+      this.resumed = false
       if (isHost && !this.view.privateCode) void this.code()
     })
   }
@@ -201,6 +212,7 @@ export class Link {
       const session = await this.call<Admission>('resume', 'POST', { resumeId: this.resumeId })
       if (this.closed) return
       this.resumeId = undefined
+      this.resumed = true
       remember(session)
       this.update({ session, offline: false, stream: 'connecting' })
       this.needsResume = false
