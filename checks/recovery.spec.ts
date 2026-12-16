@@ -1,7 +1,19 @@
 import { test, expect } from '@playwright/test'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
-import { click, create, join, ready, screen, shot, start, state, leave, frames } from '../e2e/tools'
+import {
+  chargedShot,
+  click,
+  create,
+  join,
+  ready,
+  screen,
+  shot,
+  start,
+  state,
+  leave,
+  frames,
+} from '../e2e/tools'
 
 const run = promisify(execFile)
 const cwd = process.env.RH_TEST_STACK
@@ -33,9 +45,7 @@ test('Coupure Redis pendant le tour, terrain relu par HTTP, reprise des flux pui
     await shot(a, 'flux-interrompu')
     await click(a, 'Lance-roquettes')
     await a.getByLabel('Angle').fill('-45')
-    const response = a.waitForResponse((r) => r.url().endsWith('/actions'))
-    await click(a, 'Tirer')
-    expect((await response).status()).toBe(200)
+    await chargedShot(a, 70)
     for (const p of [a, b])
       await expect(p.getByTestId('active')).toContainText('Noé', { timeout: 14000 })
     const after = await state(b)

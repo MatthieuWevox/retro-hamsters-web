@@ -64,9 +64,9 @@ test('Accueil au clavier, options locales, écran de projection, grandes cartes 
   await a.keyboard.press('2')
   await expect(a.getByRole('button', { name: 'Grenade' })).toHaveAttribute('aria-pressed', 'true')
   await a.keyboard.press('ArrowUp')
-  await a.keyboard.press('Equal')
   await expect(a.getByLabel('Angle')).toHaveValue('1')
-  await expect(a.getByLabel('Puissance')).toHaveValue('71')
+  const meter = a.getByRole('meter', { name: 'Puissance' })
+  await expect(meter).toHaveAttribute('aria-valuenow', '0')
   await a.keyboard.press('1')
   await expect(a.getByRole('button', { name: 'Lance-roquettes' })).toHaveAttribute(
     'aria-pressed',
@@ -74,7 +74,7 @@ test('Accueil au clavier, options locales, écran de projection, grandes cartes 
   )
   await a.keyboard.press('3')
   await expect(a.getByRole('button', { name: 'Pistolet' })).toHaveAttribute('aria-pressed', 'true')
-  await expect(a.getByLabel('Puissance')).toBeDisabled()
+  await expect(meter).toHaveAttribute('aria-disabled', 'true')
   await action(a, () => a.keyboard.press('Space'))
   await expect(b.getByTestId('active')).toContainText('Camille')
   await expect(a.getByTestId('active')).toContainText('Camille')

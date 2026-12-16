@@ -114,13 +114,35 @@ export function frames(page: Page) {
 }
 
 export async function action(page: Page, play: () => Promise<void>) {
-  const response = page.waitForResponse(
-    (r) => r.request().method() === 'POST' && r.url().endsWith('/actions'),
-  )
-  await play()
-  const ack = await response
+  const [ack] = await Promise.all([
+    page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith('/actions')),
+    play(),
+  ])
   expect(ack.status()).toBe(200)
   const body: ActionAck = await ack.json()
   expect(body.version).toBe(2)
   return body
+}
+
+// Suivre la valeur affichée plutôt qu’un délai fixe, y compris si Chromium
+// ralentit quand plusieurs scènes sont ouvertes sur la même machine.
+export async function chargedShot(page: Page, minimum: number, input: 'button' | 'keyboard' = 'button') {
+  const fire = page.getByRole('button', { name: 'Tirer', exact: true })
+  await expect(fire).toBeEnabled()
+  if (input === 'button') await fire.hover()
+  return action(page, async () => {
+    if (input === 'keyboard') await page.keyboard.down('Space')
+    else await page.mouse.down()
+    try {
+      await page.waitForFunction(
+        (threshold) =>
+          Number(document.querySelector('.stage')?.getAttribute('data-charge')) >= threshold,
+        minimum,
+        { timeout: 5000 },
+      )
+    } finally {
+      if (input === 'keyboard') await page.keyboard.up('Space')
+      else await page.mouse.up()
+    }
+  })
 }

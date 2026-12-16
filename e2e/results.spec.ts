@@ -1,5 +1,17 @@
 import { expect, test, type Page } from '@playwright/test'
-import { action, click, create, join, ready, screen, shot, start, state, watch } from './tools'
+import {
+  action,
+  chargedShot,
+  click,
+  create,
+  join,
+  ready,
+  screen,
+  shot,
+  start,
+  state,
+  watch,
+} from './tools'
 import { pistol, surface } from './surface'
 
 async function openDuel(a: Page, b: Page) {
@@ -86,7 +98,7 @@ test('Égalité par élimination simultanée lors du dernier tour joué à l’�
   }
   await click(a, 'Lance-roquettes')
   await shot(a, 'duel-rapproche')
-  await action(a, () => click(a, 'Tirer'))
+  await chargedShot(a, 70)
   for (const p of [a, b]) {
     await expect(p.getByTestId('winner')).toHaveText('Égalité !')
     const result = await state(p)

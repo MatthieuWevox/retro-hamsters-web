@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import {
   action,
+  chargedShot,
   click,
   create,
   frames,
@@ -57,7 +58,7 @@ test('Dix balles partagées entre trois hamsters, inventaire après reconnexion 
     await expect(button(a, 'Grenade')).toContainText('∞')
     await expect(pistol).toContainText('×' + (10 - i))
     await pistol.click()
-    await expect(a.getByLabel('Puissance')).toBeDisabled()
+    await expect(a.getByRole('meter', { name: 'Puissance' })).toHaveAttribute('aria-disabled', 'true')
     // Éviter les autres hamsters pour parcourir les dix tirs dans la même manche.
     await a.getByLabel('Angle').fill('90')
     await action(a, () => click(a, 'Tirer'))
@@ -112,9 +113,8 @@ test('Grenade sur les écrans du joueur, de l’adversaire et du spectateur', as
   await click(actor, 'Grenade')
   await expect(button(actor, 'Grenade')).toHaveAttribute('aria-pressed', 'true')
   await actor.getByLabel('Angle').fill('-45')
-  await actor.getByLabel('Puissance').fill('48')
   await shot(actor, 'grenade')
-  const { revision } = await action(actor, () => click(actor, 'Tirer'))
+  const { revision } = await chargedShot(actor, 48)
   await expect(actor.getByTestId('active')).toContainText('Résolution')
   await expect(button(actor, 'Tirer')).toBeDisabled()
   await Promise.all(seen.map((check) => check('grenade')))

@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test'
 import type { State } from '../shared/contract'
-import { action, click, state } from './tools'
+import { action, chargedShot, click, state } from './tools'
 
 // Détecter la présence d'un toit avec les seuls segments publics du plateau.
 export function underground(snapshot: State) {
@@ -19,8 +19,7 @@ export async function openRoof(actor: Page) {
     'true',
   )
   await actor.getByLabel('Angle').fill('90')
-  await actor.getByLabel('Puissance').fill('100')
-  return action(actor, () => click(actor, 'Tirer'))
+  return chargedShot(actor, 100)
 }
 
 // Les exercices de visée nécessitent que les cibles soient à la surface. Si la
