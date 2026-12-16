@@ -17,13 +17,13 @@ export function selected(state: Geometry, focus: Exclude<Focus, 'all'> = 'active
     ?.hamsters.find((h) => h.number === target.hamster)
 }
 
-export function viewport(state: Geometry, focus: Focus) {
+export function viewport(state: Geometry, focus: Focus, jump: readonly Point[] = []) {
   const { terrain } = state
   const subject = selected(state, focus === 'all' ? 'active' : focus) ?? selected(state)!
   const global = width / terrain!.width
   if (focus === 'all') {
     // Réserver la place des étiquettes en haut et des commandes en bas, même après plusieurs cratères.
-    const live = state.players.flatMap((p) => p.hamsters.filter((h) => h.hp))
+    const live = [...state.players.flatMap((p) => p.hamsters.filter((h) => h.hp)), ...jump]
     const bottom = Math.max(0, ...live.map((h) => h.y + 1))
     const top = Math.min(terrain!.height, ...live.map((h) => h.y - state.rules.height))
     const available = height * 0.7 - 180
@@ -43,11 +43,12 @@ export function viewport(state: Geometry, focus: Focus) {
 }
 export type Camera = ReturnType<typeof viewport>
 
-// En mode centré, garder le départ, l'apogée et l'impact à l'écran jusqu'au changement
-// de tour. Le cadrage vient uniquement des échantillons déjà validés par le serveur.
-export function shotViewport(state: Geometry, points: readonly Point[]): Camera {
+// Garder le trajet à l’écran en mode centré. Pendant un saut les échantillons
+// désignent les pieds, il faut aussi réserver la place du corps et du cartouche.
+export function shotViewport(state: Geometry, points: readonly Point[], jumping = false): Camera {
   const original = viewport(state, 'active')
   if (!points.length) return original
+  const bodyHeight = jumping ? state.rules.height + 0.5 : 0
   let left = Infinity,
     right = -Infinity,
     top = Infinity,
@@ -55,7 +56,7 @@ export function shotViewport(state: Geometry, points: readonly Point[]): Camera 
   for (const p of points) {
     left = Math.min(left, p.x + 0.5)
     right = Math.max(right, p.x + 0.5)
-    top = Math.min(top, p.y + 0.5)
+    top = Math.min(top, p.y + 0.5 - bodyHeight)
     bottom = Math.max(bottom, p.y + 0.5)
   }
   const size = Math.min(

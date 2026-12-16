@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import type { FxEvent, Terrain } from '../shared/contract'
 import type { Geometry } from '../src/game/coordinates'
 import { aimAt, point, shotViewport, TrackingCamera, viewport, width } from '../src/game/coordinates'
+import { contacts, sample } from '../src/game/effects'
+import { solid } from '../src/game/ground'
 import { layoutLabels } from '../src/game/labels'
 
 function scene(w: number): Geometry {
@@ -89,4 +92,74 @@ test('étiquettes lisibles sur une crête serrée et priorités du hamster actif
       )
     }
   }
+})
+
+test('le cartouche du terrier laisse le hamster posé sur le toit visible', () => {
+  const labels = layoutLabels(
+    [
+      { x: 400, head: 520, y: 480, active: true },
+      { x: 400, head: 390, y: 390, active: false },
+    ],
+    90,
+  )
+  assert(labels[0].left > 445 || labels[0].left + labels[0].w < 355)
+  assert.equal(labels[1].top, 350)
+})
+
+test('pendant un saut, le corps et le cartouche restent visibles jusqu’au sommet de l’arc', () => {
+  const game = scene(160)
+  const path = [
+    { x: 40, y: 56 },
+    { x: 48, y: 40 },
+    { x: 52, y: 43 },
+  ]
+  Object.assign(game.players[0].hamsters[0], path[0])
+  for (const camera of [viewport(game, 'all', path), shotViewport(game, path, true)]) {
+    for (const feet of path) {
+      const { y } = point(camera, feet)
+      assert(y - camera.size * (game.rules.height + 0.5) >= 179)
+      assert(y + camera.size * 0.5 <= 631)
+    }
+  }
+})
+
+test('une grenade traverse une cavité et rebondit sur ses deux parois avant l’impact', () => {
+  const terrain: Terrain = {
+    width: 9,
+    height: 3,
+    rows: [
+      [[0, 9]],
+      [
+        [0, 2],
+        [6, 3],
+      ],
+      [[0, 9]],
+    ],
+  }
+  const fx: FxEvent = {
+    version: 2,
+    type: 'trajectory',
+    instanceId: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
+    revision: 1,
+    durationMs: 800,
+    points: [
+      { x: 4, y: 1 },
+      { x: 6, y: 1 },
+      { x: 3, y: 1 },
+      { x: 1, y: 1 },
+      { x: 2, y: 2 },
+    ],
+  }
+  assert(!solid(terrain, { x: 2, y: 1 }))
+  assert(solid(terrain, { x: 2, y: 0 }))
+  assert.deepEqual(
+    contacts(terrain, fx).map(({ ms, position }) => [ms, position]),
+    [
+      [200, fx.points[1]],
+      [600, fx.points[3]],
+    ],
+  )
+  assert.deepEqual(sample(fx, 0), fx.points[0])
+  assert.deepEqual(sample(fx, 0.375), { x: 4.5, y: 1 })
+  assert.deepEqual(sample(fx, 1), fx.points.at(-1))
 })

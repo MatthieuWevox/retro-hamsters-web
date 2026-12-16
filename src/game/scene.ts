@@ -3,25 +3,14 @@ import type { FxEvent, GameEvent, State } from '../../shared/contract'
 import { preferences, sound } from '../sound'
 import room from '../art/bureau.png'
 import { GroundArt } from './ground'
-import {
-  height,
-  selected,
-  type Focus,
-  viewport,
-  shotViewport,
-  width,
-  TrackingCamera,
-} from './coordinates'
-import { burst, confetti, type Flight, stars, trajectory } from './effects'
+import { height, type Focus, viewport, shotViewport, width, TrackingCamera } from './coordinates'
+import { burst, confetti, contacts, type Flight, stars, trajectory } from './effects'
 import { overview } from './overview'
-import { drawPieces, reticle } from './pieces'
+import { drawPieces, type AimView } from './pieces'
 
-export interface SceneView {
+export interface SceneView extends AimView {
   state: State
-  angle: number
-  direction: 'left' | 'right'
   focus: Focus
-  canAim: boolean
   change?: GameEvent
   effect?: FxEvent
 }
@@ -57,21 +46,23 @@ export function mount(parent: HTMLElement, initial: SceneView, onPaint: (state: 
       const action = next.change?.data.action
       if (action && next.state.revision === prev.revision + 1) {
         sound(action.kind)
+        const fx = next.effect
         this.flight = preferences.motion
           ? {
               previous: prev,
               action,
-              fx: next.effect,
+              fx,
               start: time,
               hit: false,
-              overview: next.effect && shotViewport(prev, next.effect.points),
+              overview: fx && shotViewport(prev, fx.points, action.kind === 'jump'),
+              contacts: fx && action.kind === 'grenade' ? contacts(prev.terrain!, fx) : undefined,
             }
           : undefined
       } else {
         // Une arrivée en tant que spectateur ne doit pas faire disparaître un vol en cours.
         if (
-          prev.phase === 'resolving' &&
-          next.state.phase === 'resolving' &&
+          (prev.phase === 'resolving' || next.change?.type === 'presenceChanged') &&
+          prev.phase === next.state.phase &&
           prev.turn?.id === next.state.turn?.id &&
           prev.resolutionUntil === next.state.resolutionUntil
         )
@@ -88,29 +79,44 @@ export function mount(parent: HTMLElement, initial: SceneView, onPaint: (state: 
       this.motion = preferences.motion
       if (!this.motion) this.flight = undefined
       if (this.current !== view) this.receive(view, time)
-      const { state, angle, direction, focus, canAim } = view
+      const { state, focus } = view
       let visible = state
       const elapsed = this.flight
         ? time - this.flight.start - (this.flight.fx?.durationMs ?? 0)
         : Infinity
       if (this.flight) {
-        if (elapsed < 0) visible = this.flight.previous
-        else if (!this.flight.hit && this.flight.action.impact) {
+        if (elapsed < 0) {
+          visible = this.flight.previous
+          for (const contact of this.flight.contacts ?? []) {
+            if (!contact.heard && time - this.flight.start >= contact.ms) {
+              contact.heard = true
+              sound('bounce')
+            }
+          }
+        } else if (!this.flight.hit && this.flight.action.impact) {
           this.flight.hit = true
           sound('impact')
         }
         if (elapsed > 690) this.flight = undefined
+      }
+      const animation = elapsed < 0 ? this.flight?.action.kind : undefined
+      if (animation !== parent.dataset.animation) {
+        if (animation) parent.dataset.animation = animation
+        else delete parent.dataset.animation
       }
       const c = this.frame.context
       c.imageSmoothingEnabled = false
       c.clearRect(0, 0, width, height)
       const t = preferences.motion ? time : 0
       stars(c, t)
+      const jump = this.flight?.action.kind === 'jump'
       const target =
-        focus === 'active' && this.flight?.overview ? this.flight.overview : viewport(visible, focus)
+        focus === 'active' && this.flight?.overview && (!jump || elapsed < 0)
+          ? this.flight.overview
+          : viewport(visible, focus, jump && elapsed < 0 ? this.flight?.fx?.points : undefined)
       const camera = { ...tracking.frame(target, time, this.motion) }
       if (
-        this.flight?.action.kind === 'rocket' &&
+        (this.flight?.action.kind === 'rocket' || this.flight?.action.kind === 'grenade') &&
         elapsed >= 0 &&
         elapsed < 250 &&
         this.flight.action.impact
@@ -125,8 +131,7 @@ export function mount(parent: HTMLElement, initial: SceneView, onPaint: (state: 
         Math.round(visible.terrain!.width * camera.size),
         Math.round(visible.terrain!.height * camera.size),
       )
-      drawPieces(c, camera, visible, t, this.flight, direction)
-      if (canAim) reticle(c, camera, selected(visible)!, direction, angle, t, state.rules.height)
+      drawPieces(c, camera, visible, t, this.flight, view, this.ground.surface)
       if (focus !== 'all' && !state.result) overview(c, visible, camera)
       if (this.flight) {
         trajectory(c, camera, this.flight, time)
