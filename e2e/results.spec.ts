@@ -12,7 +12,7 @@ import {
   state,
   watch,
 } from './tools'
-import { pistol, surface } from './surface'
+import { surface } from './surface'
 
 async function openDuel(a: Page, b: Page) {
   await a.goto('/')
@@ -27,12 +27,10 @@ async function openDuel(a: Page, b: Page) {
 }
 
 async function turns(first: Page, second: Page, count: number) {
-  const initial = await state(first)
-  const selectPistol = pistol(initial)
   for (let turn = 0; turn < count; turn++) {
     const player = turn % 2 ? second : first
     await expect(player.getByTestId('active')).toContainText('À toi de jouer')
-    await selectPistol(player, turn % 2 ? initial.turn!.seat : 3 - initial.turn!.seat)
+    await click(player, 'Pistolet')
     await action(player, () => click(player, 'Tirer'))
   }
 }
@@ -143,7 +141,6 @@ test('Manche par défaut en 17 tours, visée à la souris, rotation des deux éq
   await join(b, invitation, 'Noé')
   await start(a, b)
   const initial = await surface(a, b)
-  const selectPistol = pistol(initial)
   expect(initial.settings).toEqual({ map: 'medium', hamsters: 3, spectators: 'public' })
   await shot(a, 'jeu-standard')
 
@@ -162,7 +159,7 @@ test('Manche par défaut en 17 tours, visée à la souris, rotation des deux éq
       continue
     }
     await targetAt(current, snapshot, current === a ? 2 : 1, hamster)
-    await selectPistol(current, current === a ? 2 : 1, hamster)
+    await click(current, 'Pistolet')
     if (index === 12) await shot(a, 'derniere-rotation')
     await action(current, () => click(current, 'Tirer'))
   }
@@ -200,7 +197,6 @@ test('Quatre joueurs voient la même victoire, les équipes éliminées passent 
   await click(page, '1')
   await start(page, ...players.slice(1))
   const initial = await surface(...players)
-  const selectPistol = pistol(initial)
   // Deux duels de voisins, suivis du face-à-face des deux équipes centrales.
   // L'équipe 1 choisit de passer au premier tour. Les numéros restent stables.
   const rounds = [
@@ -224,7 +220,7 @@ test('Quatre joueurs voient la même victoire, les équipes éliminées passent 
     expect(snapshot.turn).toMatchObject({ seat, id: initial.turn!.id + index })
     if (target) {
       await targetAt(current, snapshot, target, 1)
-      await selectPistol(current, target)
+      await click(current, 'Pistolet')
     }
     if (index === rounds.length - 1) await shot(current, 'finale-quatre')
     await action(current, () => click(current, target ? 'Tirer' : 'Passer'))

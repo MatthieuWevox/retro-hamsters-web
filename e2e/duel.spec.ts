@@ -2,7 +2,7 @@ import { test, expect, chromium } from '@playwright/test'
 import { executablePath } from '../playwright.config'
 
 import { action, click, shot, state, frames, ready } from './tools'
-import { pistol, surface } from './surface'
+import { surface } from './surface'
 test('Deux navigateurs jouent chacun leur tour et voient le même vainqueur', async ({
   page: a,
   baseURL,
@@ -52,7 +52,6 @@ test('Deux navigateurs jouent chacun leur tour et voient le même vainqueur', as
     }
     await Promise.all([ready(a), ready(b)])
     const before = await surface(a, b)
-    const selectPistol = pistol(before)
     await action(a, () => click(a, 'Déplacer à droite'))
     expect((await state(b)).players[0].hamsters[0].x).toBeGreaterThan(before.players[0].hamsters[0].x)
     await a.waitForTimeout(650)
@@ -65,7 +64,7 @@ test('Deux navigateurs jouent chacun leur tour et voient le même vainqueur', as
         await action(b, () => click(b, 'Déplacer à gauche'))
         expect((await state(a)).players[1].hamsters[0].x).toBeLessThan(before.players[1].hamsters[0].x)
       }
-      await selectPistol(actor, i % 2 ? 1 : 2)
+      await click(actor, 'Pistolet')
       await action(actor, () => click(actor, 'Tirer'))
       if (i < 4) await expect(actor.getByTestId('active')).not.toContainText(name)
     }

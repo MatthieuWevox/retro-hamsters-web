@@ -136,12 +136,7 @@ test('Grenade sur les écrans du joueur, de l’adversaire et du spectateur', as
   await Promise.all([v.close(), b.close()])
 })
 
-test('Sortie du terrier au lance-roquettes et saut directionnel sans perdre son tour', async ({
-  browser,
-  page: a,
-  baseURL,
-}) => {
-  const b = await screen(browser, baseURL)
+async function smallDuel(a: Page, b: Page) {
   const feeds = [a, b].map(frames)
   await a.goto('/')
   const invite = await create(a)
@@ -156,6 +151,55 @@ test('Sortie du terrier au lance-roquettes et saut directionnel sans perdre son 
   const [actor, other] = buried?.seat === 2 ? [b, a] : [a, b]
   if (actor === b) await action(a, () => click(a, 'Passer'))
   await active(actor)
+  return { initial, buried, actor, other, feeds }
+}
+
+async function verifyHealth(pages: Page[], seat: number, hp: number) {
+  for (const page of pages) {
+    const team = (await state(page)).players[seat - 1]
+    expect(team.hamsters[0].hp).toBe(hp)
+    await expect(button(page, 'Repérer ' + team.name)).toContainText(hp + ' PV')
+  }
+}
+
+test('Un tir contre une paroi proche blesse le hamster sur les deux écrans', async ({
+  browser,
+  page: a,
+  baseURL,
+}) => {
+  const b = await screen(browser, baseURL)
+  const { initial, buried, actor, other, feeds } = await smallDuel(a, b)
+  const seat = buried?.seat ?? 1
+  await verifyHealth([a, b], seat, 100)
+  // Sur une carte aléatoire sans terrier, le sol est la paroi la plus proche.
+  await actor.getByLabel('Angle').fill(buried ? '0' : '-90')
+  const { revision } = await chargedShot(actor, 100)
+  await active(other)
+  const after = await state(other)
+  const hp = after.players[seat - 1].hamsters[0].hp
+  expect(hp).toBeGreaterThan(0)
+  expect(hp).toBeLessThan(100)
+  expect(after.terrain).not.toEqual(initial.terrain)
+  await verifyHealth([a, b], seat, hp)
+  for (const feed of feeds) {
+    const report = feed.frames.find((f) => f.revision === revision && f.action)?.action
+    expect(report?.kind).toBe('rocket')
+    if (buried) expect(report?.impact?.y).toBe(buried.y - Math.floor(initial.rules.height / 2))
+    expect(report?.damage).toContainEqual(expect.objectContaining({ seat, hamster: 1, cause: 'splash' }))
+  }
+  await shot(actor, buried ? 'terrier-paroi' : 'impact-proche')
+  await leave(a)
+  await leave(b)
+  await b.close()
+})
+
+test('Sortie du terrier à 100 PV en un seul saut au tour suivant', async ({
+  browser,
+  page: a,
+  baseURL,
+}) => {
+  const b = await screen(browser, baseURL)
+  const { initial, buried, actor, other, feeds } = await smallDuel(a, b)
   const seen = await Promise.all([a, b].map(animations))
   await expect(button(actor, 'Creuser')).toHaveCount(0)
   await expect(button(other, 'Sauter à droite')).toBeDisabled()
@@ -164,20 +208,23 @@ test('Sortie du terrier au lance-roquettes et saut directionnel sans perdre son 
     await shot(actor, 'terrier')
     await click(actor, 'Centrer')
     await shot(actor, 'terrier-zoom')
-    const { revision } = await openRoof(actor)
+    const { revision, turnId } = await openRoof(actor)
     await active(other)
     await Promise.all(seen.map((check) => check('rocket')))
     const opened = await state(other)
     expect(opened.terrain).not.toEqual(initial.terrain)
     expect(underground(opened)).toBeUndefined()
     expect(opened.players[buried.seat - 1].inventory).toEqual(initialStock)
+    await verifyHealth([a, b], buried.seat, 100)
     for (const feed of feeds) {
       const report = feed.frames.find((f) => f.revision === revision && f.action)?.action
       expect(report?.kind).toBe('rocket')
+      expect(report?.damage).toEqual([])
       expect(report?.changedRows.length).toBeGreaterThan(0)
     }
     await action(other, () => click(other, 'Passer'))
     await active(actor)
+    expect((await state(actor)).turn?.id).toBe(turnId + 2)
     // La caméra suit le hamster actif. Revenir au fond du trou avant de capturer le toit ouvert.
     await expect(actor.locator('.burrow-hint')).toContainText('saute')
     await shot(actor, 'terrier-ouvert')
@@ -196,7 +243,15 @@ test('Sortie du terrier au lance-roquettes et saut directionnel sans perdre son 
   const after = await state(other)
   const to = after.players[index].hamsters[0]
   expect((to.x - from.x) * (index === 0 ? 1 : -1)).toBeGreaterThan(0)
-  if (buried) expect(to.y).toBeLessThan(from.y)
+  if (buried) {
+    const roof = initial.terrain!.rows.findIndex((row) =>
+      row.some(([left, length]) => left <= buried.x && buried.x < left + length),
+    )
+    expect(after.revision).toBe(before.revision + 1)
+    expect(to.y).toBe(roof - 1)
+    await verifyHealth([a, b], buried.seat, 100)
+    for (const page of [a, b]) await expect(page.getByTestId('active')).toContainText('100 PV')
+  }
   expect(after.terrain).toEqual(before.terrain)
   expect(after.turn).toMatchObject({
     id: before.turn!.id,

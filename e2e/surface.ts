@@ -56,22 +56,6 @@ export async function surface(...players: Page[]) {
   const after = await state(players[0])
   expect(after.turn).toMatchObject({ seat: 1, hamster: 1 })
   expect(after.players[buried.seat - 1].hamsters[buried.number - 1].y).toBeLessThan(buried.y)
+  for (const team of after.players) for (const hamster of team.hamsters) expect(hamster.hp).toBe(100)
   return after
-}
-
-// Si un hamster a déjà perdu l'équivalent d'un tir en ouvrant le toit, le
-// premier adversaire le visant tire en l'air. L'ordre des éliminations ainsi
-// que les stocks finaux restent identiques sur les deux types de carte.
-export function pistol(initial: State) {
-  const injured = new Set(
-    initial.players.flatMap((p) => p.hamsters.filter((h) => h.hp < initial.rules.hp)),
-  )
-  return async (actor: Page, seat: number, number = 1) => {
-    await click(actor, 'Pistolet')
-    const target = initial.players[seat - 1].hamsters[number - 1]
-    if (injured.delete(target)) {
-      expect(target.hp).toBe(initial.rules.hp - initial.rules.pistol.damage)
-      await actor.getByLabel('Angle').fill('90')
-    }
-  }
 }

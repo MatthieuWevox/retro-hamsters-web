@@ -148,7 +148,7 @@ test('Partie tactile en portrait, changement de tour puis pause sans débordemen
   await action(a, () => a.getByRole('button', { name: 'Déplacer à droite' }).tap())
   await action(a, () => a.getByRole('button', { name: 'Tirer' }).tap())
   await expect(b.getByTestId('active')).toContainText('Camille')
-  expect((await state(a)).players[1].hamsters[0].hp).toBe(initial.players[1].hamsters[0].hp - 40)
+  expect((await state(a)).players.map((p) => p.hamsters[0].hp)).toEqual([100, 60])
   await leave(b)
   await expect(a.locator('.pause')).toBeVisible()
   await fits(a)

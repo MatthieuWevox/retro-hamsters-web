@@ -45,7 +45,7 @@ test('Deux adaptateurs distincts et redémarrage de la passerelle du joueur acti
       stream.frames.filter((e) => e.type === 'turnChanged' && e.revision > before.revision),
     ).toHaveLength(2)
     const final = await state(a)
-    expect(final.players[1].hamsters[0].hp).toBe(before.players[1].hamsters[0].hp - 40)
+    expect(final.players.map((p) => p.hamsters[0].hp)).toEqual([100, 60])
     expect(final.players[0].inventory.pistol).toBe(9)
     await leave(b)
     await leave(a)
