@@ -49,13 +49,15 @@ export function Options({ spectator = false }: { spectator?: boolean }) {
         {!spectator && (
           <>
             <dt>← →</dt>
-            <dd>Déplacer le hamster</dd>
+            <dd>Marcher</dd>
+            <dt>Maj + ← →</dt>
+            <dd>Sauter à gauche ou à droite</dd>
             <dt>↑ ↓</dt>
             <dd>Viser ou cliquer sur la carte</dd>
             <dt>X</dt>
             <dd>Se retourner</dd>
-            <dt>1 · 2</dt>
-            <dd>Changer d’objet</dd>
+            <dt>1 · 2 · 3</dt>
+            <dd>Lance-roquettes · Grenade · Pistolet</dd>
             <dt>− +</dt>
             <dd>Régler la puissance</dd>
             <dt>Espace</dt>
@@ -66,10 +68,16 @@ export function Options({ spectator = false }: { spectator?: boolean }) {
         <dd>Vue globale · Centrer</dd>
       </dl>
       {!spectator && (
-        <p>
-          La dernière équipe en vie gagne. Un tir termine ton tour. Le vent agit sur les roquettes,
-          partagées par toute l’équipe.
-        </p>
+        <>
+          <p>
+            La dernière équipe en vie gagne. Le pistolet a 10 balles par équipe. Roquettes et grenades
+            sont illimitées. Le vent dévie les roquettes. Les grenades rebondissent.
+          </p>
+          <p>
+            Seul le lance-roquettes creuse le sol. Dans un terrier, vise le plafond à 90° puis saute
+            quand ce hamster rejoue. L’explosion peut aussi te toucher.
+          </p>
+        </>
       )}
       <p>Choisis une équipe dans le bandeau des scores pour repérer ses hamsters.</p>
     </div>

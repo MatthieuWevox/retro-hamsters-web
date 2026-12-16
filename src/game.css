@@ -1,6 +1,9 @@
 main.play {
   background: radial-gradient(#493061, #140b29 70%);
 }
+.play .modal {
+  width: min(92vw, 32em);
+}
 .arena {
   position: relative;
   width: min(100vw, 177.777svh);
@@ -85,6 +88,7 @@ main.play {
 .active-name,
 .unit-health {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.32em;
   min-width: 0;
 }
@@ -198,10 +202,43 @@ main.play {
   justify-items: center;
   pointer-events: none;
 }
-.game-bottom > * {
+.game-bottom > *,
+.team-button {
   pointer-events: auto;
 }
+.game-info {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 1.15em;
+  width: 100%;
+  min-width: 0;
+  pointer-events: none;
+}
+.burrow-hint {
+  --hi: #47d6bb;
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  width: 29em;
+  flex: none;
+  padding: 0.55em 1em;
+  font-size: 0.8em;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+.burrow-hint .item-art {
+  flex: none;
+}
+.burrow-hint .icon {
+  font-size: 2em;
+}
+.burrow-hint b,
+.burrow-hint .icon {
+  color: var(--mint);
+}
 .teams {
+  min-width: 0;
   gap: 0.85em;
   justify-content: center;
 }
@@ -221,6 +258,9 @@ main.play {
     0 0 0 0.12em #fff8,
     0 0.3em #110720;
 }
+:where(.game-info:has(.burrow-hint)) .team-button {
+  min-width: 12.8em;
+}
 .team-button .badge {
   font-size: 1.06em;
 }
@@ -228,6 +268,8 @@ main.play {
   display: grid;
   flex: 1;
   gap: 0.36em;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
 }
 .team-vitals > span {
   display: flex;
@@ -269,6 +311,8 @@ main.play {
 .controls {
   width: 100%;
   min-width: 0;
+  gap: 0.72em;
+  padding-inline: 1em;
 }
 .controls:disabled .control-group {
   opacity: 0.83;
@@ -282,7 +326,7 @@ main.play {
 .control-group {
   display: grid;
   gap: 0.55em;
-  min-width: 0;
+  min-width: min-content;
 }
 .control-group small {
   justify-content: space-between;
@@ -301,16 +345,33 @@ main.play {
   height: 100%;
 }
 .controls button {
+  border-width: 0.13em;
   touch-action: manipulation;
 }
+.walk,
+.jump {
+  width: 2.75em;
+}
 .walk {
-  width: 3em;
   touch-action: none !important;
 }
-.walk .icon {
+.walk .icon,
+.jump .icon {
   font-size: 1.32em;
 }
-.inventory b {
+.jump .icon {
+  color: var(--mint);
+}
+.inventory button {
+  gap: 0.26em;
+  padding-inline: 0.42em;
+  font-size: 0.93em;
+}
+.inventory button[disabled] b {
+  color: #ff8588;
+}
+.inventory b,
+.watch-bar b {
   font:
     600 0.92em 'IBM Plex Mono',
     monospace;
@@ -331,11 +392,11 @@ main.play {
   color: var(--mint);
 }
 .item-art {
-  width: 2.18em;
-  height: 2em;
+  width: 2em;
+  height: 1.9em;
 }
 .aim {
-  width: 14%;
+  width: 12.5%;
 }
 .aim button {
   padding: 0.2em 0.48em;
@@ -343,7 +404,7 @@ main.play {
   height: 2em;
 }
 .power {
-  width: 11%;
+  width: 10%;
 }
 .inactive {
   opacity: 0.45;
@@ -354,9 +415,9 @@ main.play {
   cursor: pointer;
   margin: 0;
   appearance: none;
-  background: #100829;
-  border-bottom: 0.12em solid #684486;
-  height: 0.64em;
+  /* Étendre la zone tactile au-delà du rail visible. */
+  background: linear-gradient(#100829 80%, #684486 80%) center / 100% 0.64em no-repeat;
+  height: 100%;
   border-radius: 3px;
 }
 .controls input::-webkit-slider-thumb {
@@ -385,10 +446,10 @@ main.play {
 .trigger button {
   height: 100%;
   max-height: 3.8em;
-  padding: 0.5em 1em;
+  padding: 0.5em 0.75em;
 }
 .trigger .primary {
-  font-size: 1.45em;
+  font-size: 1.35em;
   text-transform: uppercase;
   height: 2.8em;
 }
@@ -483,7 +544,7 @@ main.play {
 /* Sur un appareil vertical, donner sa propre ligne à la scène plutôt que de réduire tout le pupitre. */
 @media (max-aspect-ratio: 1/1) {
   .arena {
-    font-size: clamp(10px, 3.15vw, 17px);
+    font-size: clamp(10px, min(3.15vw, 1.48svh), 17px);
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: 'header' 'board' 'footer';
@@ -499,6 +560,14 @@ main.play {
     margin-inline: 1em;
     display: grid;
     gap: 1em;
+  }
+  .game-info {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .burrow-hint {
+    width: auto;
+    font-size: 0.91em;
   }
   .game-top {
     grid-area: header;
@@ -598,9 +667,6 @@ main.play {
     padding: 0.7em 0.5em;
     font-size: 1em;
   }
-  .team-vitals {
-    min-width: 0;
-  }
   .team-vitals > span {
     gap: 0.4em;
   }
@@ -610,12 +676,13 @@ main.play {
   .controls {
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 1.3em 0.85em;
+    gap: 1.1em 1.2em;
     padding: 1em;
   }
   .control-group {
     align-self: start;
-    grid-column: span 2;
+    grid-column: span 3;
+    min-width: 0;
   }
   .control-group small {
     font-size: 0.85em;
@@ -626,27 +693,28 @@ main.play {
   .control-group button {
     padding: 0.25em 0.4em;
   }
-  .walk {
+  .walk,
+  .jump {
     flex: 1;
   }
   .aim,
   .power {
     width: 100%;
-    grid-column: span 3;
   }
   .inventory {
-    grid-column: span 4;
+    grid-column: span 6;
   }
   .inventory button {
     flex: 1;
-    gap: 0.3em;
+    gap: 0.25em;
+    font-size: 1em;
   }
   .inventory .item-art {
     width: 1.8em;
     height: 1.8em;
   }
   .inventory button span {
-    font-size: 0.88em;
+    font-size: 0.9em;
   }
   .aim button {
     height: 2.8em;
@@ -654,7 +722,7 @@ main.play {
   }
   .controls input {
     touch-action: none;
-    height: 1em;
+    background-size: 100% 1em;
   }
   .controls input::-webkit-slider-thumb {
     height: 2.3em;
@@ -664,6 +732,7 @@ main.play {
     grid-column: span 6;
   }
   .trigger .primary {
+    font-size: 1.45em;
     flex: 2;
   }
   .trigger .pass {
@@ -672,12 +741,22 @@ main.play {
     flex-direction: row;
   }
   .watch-bar {
-    font-size: 0.93em;
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    justify-items: center;
+    font-size: 0.95em;
     padding: 0.9em 0.7em;
     gap: 0.7em;
   }
   .watch-bar strong {
+    grid-column: span 3;
     font-size: 1.12em;
+  }
+  .watch-bar > span {
+    gap: 0.25em;
+  }
+  .watch-bar .item-art {
+    width: 1.65em;
   }
   .overlay {
     position: relative;
@@ -707,5 +786,31 @@ main.play {
   }
   .play ~ .alerts {
     inset: auto 0 1.4em;
+  }
+  .play .modal {
+    font-size: max(14px, 1em);
+  }
+}
+
+/* Garder la rangée de tir à portée sur les petits écrans avec quatre équipes. */
+@media (min-aspect-ratio: 1/2) and (max-aspect-ratio: 1/1) {
+  .arena {
+    row-gap: 0.8em;
+    padding-block: 0.8em;
+  }
+  .game-top,
+  .game-info,
+  .game-bottom {
+    gap: 0.8em;
+  }
+  .team-button {
+    padding-block: 0.35em;
+  }
+  .controls {
+    padding: 0.85em;
+    row-gap: 0.75em;
+  }
+  .control-group {
+    gap: 0.4em;
   }
 }

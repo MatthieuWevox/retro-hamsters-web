@@ -1,9 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Player, State } from '../../shared/contract'
-import type { Link } from '../net/link'
+import type { Intent, Link } from '../net/link'
 import { Icon, Item } from './Icons'
 
 export type Aim = { direction: 'left' | 'right'; angle: number }
+type Weapon = keyof Player['inventory']
+const weapons = [
+  { kind: 'rocket', name: 'Lance-roquettes', label: 'Roquette', tip: 'Sensible au vent' },
+  { kind: 'grenade', name: 'Grenade', label: 'Grenade', tip: 'Rebondit sur le terrain' },
+  { kind: 'pistol', name: 'Pistolet', label: 'Pistolet', tip: 'Trajet rectiligne' },
+] as const
+
 type Props = {
   enabled: boolean
   link: Link
@@ -11,6 +18,34 @@ type Props = {
   team: Player
   aim: Aim
   aimAt: (aim: Aim) => void
+  weapon: Weapon
+  selectWeapon: (weapon: Weapon) => void
+}
+
+function Stock({ item, team }: { item: (typeof weapons)[number]; team: Player }) {
+  const count = team.inventory[item.kind]
+  return (
+    <>
+      <Item weapon={item.kind} />
+      <span>{item.label}</span>
+      <b>{count === null ? '∞' : '×' + count}</b>
+    </>
+  )
+}
+
+export function WatchBar({ player }: { player: Player }) {
+  return (
+    <div className="watch-bar">
+      <strong>
+        <Icon name="eye" /> Spectateur
+      </strong>
+      {weapons.map((item) => (
+        <span key={item.kind} title={item.name}>
+          <Stock item={item} team={player} />
+        </span>
+      ))}
+    </div>
+  )
 }
 
 function Walk({ left, move }: { left?: boolean; move: (direction: Aim['direction']) => void }) {
@@ -26,6 +61,8 @@ function Walk({ left, move }: { left?: boolean; move: (direction: Aim['direction
     <button
       className="walk"
       aria-label={'Déplacer à ' + (left ? 'gauche' : 'droite')}
+      aria-keyshortcuts={left ? 'ArrowLeft' : 'ArrowRight'}
+      title={left ? 'Marcher à gauche · ←' : 'Marcher à droite · →'}
       onClick={(e) => {
         if (e.detail === 0) move(side)
       }}
@@ -49,33 +86,27 @@ function Walk({ left, move }: { left?: boolean; move: (direction: Aim['direction
   )
 }
 
-export function Controls({ enabled, link, state, team, aim, aimAt }: Props) {
-  const { minPower, maxPower } = state.rules.rocket
-  const [power, setPower] = useState(Math.max(minPower, Math.min(70, maxPower)))
-  const [rocket, setRocket] = useState(false)
+export function Controls({ enabled, link, state, team, aim, aimAt, weapon, selectWeapon }: Props) {
+  const powered = weapon !== 'pistol'
+  const { minPower, maxPower } = powered ? state.rules[weapon] : state.rules.rocket
+  const [requestedPower, setPower] = useState(70)
+  const power = Math.max(minPower, Math.min(requestedPower, maxPower))
+  const empty = team.inventory[weapon] === 0
   const busy = useRef(false)
   const nextStep = useRef(0)
   const { direction, angle } = aim
-  const move = (side: Aim['direction']) => {
+  const act = (intent: Intent) => {
     if (!enabled || busy.current) return
-    aimAt({ ...aim, direction: side })
+    if (intent.kind === 'move' || intent.kind === 'jump') aimAt({ ...aim, direction: intent.direction })
     busy.current = true
-    void link
-      .act({ kind: 'move', direction: side, steps: Math.min(2, state.rules.maxSteps) })
-      .finally(() => (busy.current = false))
+    void link.act(intent).finally(() => (busy.current = false))
   }
-  const finish = (pass = false) => {
-    if (!enabled || busy.current) return
-    busy.current = true
-    void link
-      .act(
-        pass
-          ? { kind: 'pass' }
-          : rocket
-            ? { kind: 'rocket', angle, direction, power }
-            : { kind: 'pistol', angle, direction },
-      )
-      .finally(() => (busy.current = false))
+  const move = (side: Aim['direction']) =>
+    act({ kind: 'move', direction: side, steps: Math.min(2, state.rules.maxSteps) })
+  const jump = (side: Aim['direction']) => act({ kind: 'jump', direction: side })
+  const shoot = () => {
+    if (empty) return
+    act(powered ? { kind: weapon, angle, direction, power } : { kind: weapon, angle, direction })
   }
   const flip = () => aimAt({ ...aim, direction: direction === 'right' ? 'left' : 'right' })
   useEffect(() => {
@@ -83,16 +114,21 @@ export function Controls({ enabled, link, state, team, aim, aimAt }: Props) {
       if (e.ctrlKey || e.altKey || e.metaKey || document.querySelector('dialog[open]')) return
       if (
         e.target instanceof HTMLInputElement &&
-        (e.target.type !== 'range' || e.key.startsWith('Arrow'))
+        (e.target.type !== 'range' || (!e.shiftKey && e.key.startsWith('Arrow')))
       )
         return
       if (e.target instanceof HTMLButtonElement && e.target.matches(':focus-visible') && e.key === ' ')
         return
       if (!enabled) return
-      const key = e.code === 'Digit1' ? '1' : e.code === 'Digit2' ? '2' : e.key.toLowerCase()
+      // Inclure les touches de la rangée numérique des claviers AZERTY sans Maj.
+      const key = /^Digit[123]$/.test(e.code) ? e.code.slice(-1) : e.key.toLowerCase()
       switch (key) {
         case 'arrowleft':
         case 'arrowright':
+          if (e.shiftKey) {
+            if (!e.repeat) jump(key === 'arrowright' ? 'right' : 'left')
+            break
+          }
           // La répétition du système peut dépasser 30 Hz. Laisser passer les frappes
           // individuelles et cadencer uniquement le maintien, comme sur les boutons.
           if (!e.repeat || performance.now() >= nextStep.current) {
@@ -110,20 +146,21 @@ export function Controls({ enabled, link, state, team, aim, aimAt }: Props) {
           flip()
           break
         case '1':
-          setRocket(false)
-          break
         case '2':
-          if (team.inventory.rocket) setRocket(true)
+        case '3': {
+          const { kind } = weapons[Number(key) - 1]
+          if (team.inventory[kind] !== 0) selectWeapon(kind)
           break
+        }
         case '+':
         case '=':
-          setPower((n) => Math.min(maxPower, n + 1))
+          if (powered) setPower(Math.min(maxPower, power + 1))
           break
         case '-':
-          setPower((n) => Math.max(minPower, n - 1))
+          if (powered) setPower(Math.max(minPower, power - 1))
           break
         case ' ':
-          if (!e.repeat) finish()
+          if (!e.repeat) shoot()
           break
         default:
           return
@@ -134,38 +171,69 @@ export function Controls({ enabled, link, state, team, aim, aimAt }: Props) {
     return () => window.removeEventListener('keydown', key)
   })
   return (
-    <fieldset disabled={!enabled} className="controls" aria-label="Commandes de jeu">
+    <fieldset
+      disabled={!enabled}
+      className="controls"
+      aria-label="Commandes de jeu"
+      onClick={(e) => {
+        // Après un clic sur un objet, Espace tire. Après Tab, il active le bouton ciblé.
+        if (e.detail && e.target instanceof Element) e.target.closest('button')?.blur()
+      }}
+    >
       <div className="control-group">
-        <small>Déplacement</small>
+        <small>Marcher</small>
         <div>
           <Walk left move={move} />
           <Walk move={move} />
         </div>
       </div>
-      <div className="control-group inventory">
-        <small>Inventaire d’équipe</small>
+      <div className="control-group">
+        <small>Sauter</small>
         <div>
           <button
-            aria-pressed={!rocket}
-            onClick={() => setRocket(false)}
-            aria-label="Pistolet"
-            title="Pistolet · 1 · Trajet rectiligne"
+            className="jump"
+            aria-label="Sauter à gauche"
+            aria-keyshortcuts="Shift+ArrowLeft"
+            title="Sauter à gauche · Maj + ←"
+            onClick={() => jump('left')}
           >
-            <Item rocket={false} />
-            <span>Pistolet</span>
-            <b>∞</b>
+            <Icon name="jump" reverse />
           </button>
           <button
-            aria-pressed={rocket}
-            disabled={!team.inventory.rocket}
-            onClick={() => setRocket(true)}
-            aria-label="Lance-roquettes"
-            title="Lance-roquettes · 2 · Sensible au vent"
+            className="jump"
+            aria-label="Sauter à droite"
+            aria-keyshortcuts="Shift+ArrowRight"
+            title="Sauter à droite · Maj + →"
+            onClick={() => jump('right')}
           >
-            <Item rocket />
-            <span>Roquette</span>
-            <b>×{team.inventory.rocket}</b>
+            <Icon name="jump" />
           </button>
+        </div>
+      </div>
+      <div className="control-group inventory">
+        <small>
+          Inventaire d’équipe <span>1 · 2 · 3</span>
+        </small>
+        <div>
+          {weapons.map((item, index) => {
+            const count = team.inventory[item.kind]
+            const stock =
+              count === null ? 'Stock illimité' : count + (count === 1 ? ' balle' : ' balles')
+            return (
+              <button
+                key={item.kind}
+                aria-pressed={weapon === item.kind}
+                disabled={count === 0}
+                onClick={() => selectWeapon(item.kind)}
+                aria-label={item.name}
+                aria-keyshortcuts={String(index + 1)}
+                aria-description={stock + ' · ' + item.tip}
+                title={[item.name, index + 1, stock, item.tip].join(' · ')}
+              >
+                <Stock item={item} team={team} />
+              </button>
+            )
+          })}
         </div>
       </div>
       <div className="control-group aim">
@@ -186,9 +254,9 @@ export function Controls({ enabled, link, state, team, aim, aimAt }: Props) {
           />
         </div>
       </div>
-      <div className={'control-group power' + (rocket ? '' : ' inactive')}>
+      <div className={'control-group power' + (powered ? '' : ' inactive')}>
         <small>
-          <span>Puissance</span> <b>{rocket ? power : '—'}</b>
+          <span>Puissance</span> <b>{powered ? power : '—'}</b>
         </small>
         <div>
           <input
@@ -196,18 +264,18 @@ export function Controls({ enabled, link, state, team, aim, aimAt }: Props) {
             type="range"
             min={minPower}
             max={maxPower}
-            disabled={!rocket}
-            value={rocket ? power : minPower}
+            disabled={!powered}
+            value={powered ? power : minPower}
             onChange={(e) => setPower(+e.target.value)}
           />
         </div>
       </div>
       <div className="trigger">
-        <button className="primary" onClick={() => finish()} title="Tirer · Espace">
+        <button className="primary" disabled={empty} onClick={shoot} title="Tirer · Espace">
           <Icon name="target" />
           Tirer
         </button>
-        <button className="pass" onClick={() => finish(true)} title="Terminer le tour">
+        <button className="pass" onClick={() => act({ kind: 'pass' })} title="Terminer le tour">
           <Icon name="skip" />
           Passer
         </button>

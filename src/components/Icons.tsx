@@ -1,4 +1,7 @@
+import type { Player } from '../../shared/contract'
+
 const icons = {
+  jump: 'M1 14h2v2H1zM1 10h2v2H1zM2 6h2v2H2zM4 4h2v2H4zM6 2h3v2H6zM9 3h2v1h2V2h2v7H8V7h2V6h1V5H9z',
   clock: 'M6 0h4v2H6z M3 3h10v2h2v8h-2v2H3v-2H1V5h2z M4 5v1H3v6h1v1h8v-1h1V6h-1V5z M7 6h2v4H7z',
   eye: 'M4 3h8v2h2v2h2v3h-2v2h-2v1H4v-1H2v-2H0V7h2V5h2z M5 5v1H3v1H2v3h2v1h8v-1h2V7h-1V6h-2V5z M6 6h4v4H6z',
   heart: 'M2 2h4v1h1v1h2V3h1V2h4v2h2v5h-2v2h-2v2h-2v2H6v-2H4v-2H2V9H0V4h2z',
@@ -43,10 +46,10 @@ export function Icon({ name, reverse = false }: { name: keyof typeof icons; reve
   )
 }
 
-export function Item({ rocket }: { rocket: boolean }) {
+export function Item({ weapon }: { weapon: keyof Player['inventory'] }) {
   return (
     <svg aria-hidden className="item-art" viewBox="0 0 28 24" shapeRendering="crispEdges">
-      {rocket ? (
+      {weapon === 'rocket' ? (
         <g>
           <path
             fill="#130f2e"
@@ -58,6 +61,16 @@ export function Item({ rocket }: { rocket: boolean }) {
           <path fill="#ffe064" d="M6 15h3v3h2v2H7v2H3v-3h2v-2h1z" />
           <path fill="#43296f" d="M15 8h4v4h-4z" />
           <path fill="#56f4f1" d="M15 8h3v3h-3z" />
+        </g>
+      ) : weapon === 'grenade' ? (
+        <g>
+          <path fill="#130f2e" d="M11 1h9v2h4v2h2v6h-2v2h-4v6h-2v2h-3v2H7v-2H4v-3H2v-8h2V8h2V6h4V3h1z" />
+          <path fill="#b4a1ea" d="M13 3h7v2h4v6h-2V7h-5V5h-4z" />
+          <path fill="#fff3cd" d="M12 4h3v2h-3zM20 5h3v2h-3z" />
+          <path fill="#368466" d="M7 8h9v2h2v8h-2v2h-2v1H8v-2H6v-2H4v-6h2V9h1z" />
+          <path fill="#9be75a" d="M7 8h4v3H7zM13 8h2v3h-2zM5 13h3v3H5zM10 13h4v3h-4zM8 18h4v2H8z" />
+          <path fill="#fff8b6" d="M7 8h3v2H7zM5 13h2v2H5z" />
+          <path fill="#ffb632" d="M12 6h5v2h-5z" />
         </g>
       ) : (
         <g>
