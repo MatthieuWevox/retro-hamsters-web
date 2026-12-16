@@ -9,7 +9,15 @@ import { Controls, type Aim } from './Controls'
 import { Options, SoundButton } from './Options'
 import { Chat, Message } from './Social'
 
-function Stage({ view, aim }: { view: SceneView; aim: (aim: Aim) => void }) {
+function Stage({
+  view,
+  aim,
+  onPaint,
+}: {
+  view: SceneView
+  aim: (aim: Aim) => void
+  onPaint: (state: State) => void
+}) {
   const element = useRef<HTMLDivElement>(null)
   const scene = useRef<ReturnType<typeof mount>>(undefined)
   const current = useRef(view)
@@ -20,13 +28,13 @@ function Stage({ view, aim }: { view: SceneView; aim: (aim: Aim) => void }) {
   useEffect(() => {
     let mounted = true
     void import('../game/scene').then(({ mount }) => {
-      if (mounted && element.current) scene.current = mount(element.current, current.current)
+      if (mounted && element.current) scene.current = mount(element.current, current.current, onPaint)
     })
     return () => {
       mounted = false
       scene.current?.destroy()
     }
-  }, [])
+  }, [onPaint])
   function target(e: PointerEvent<HTMLDivElement>) {
     if (!view.canAim || e.button !== 0) return
     const box = e.currentTarget.getBoundingClientRect()
@@ -199,6 +207,10 @@ export function Play({
   const turn = state.turn!
   const team = state.players.find((p) => p.seat === turn.seat)!
   const active = selected(state)!
+  // Pendant le vol, les PV du bandeau doivent rester ceux des personnages à l'écran.
+  // Le temps, le stock et les autorisations suivent immédiatement la décision du serveur.
+  const [painted, setPainted] = useState(state)
+  const vitals = state.phase === 'resolving' && painted.turn?.id === turn.id ? painted : state
   const spectator = view.session.role === 'spectator'
   const mine = team.seat === view.session.seat
   const enabled = mine && state.phase === 'playing' && !view.offline
@@ -248,7 +260,7 @@ export function Play({
   return (
     <main className="play">
       <div className="arena">
-        <Stage view={scene} aim={setAim} />
+        <Stage view={scene} aim={setAim} onPaint={setPainted} />
         <div className="shade" />
         <header className="game-top">
           <div className="active-player hud-box" data-testid="active">
@@ -263,7 +275,7 @@ export function Play({
             <div className="unit-health">
               <small>Hamster nº {active.number}</small>
               <strong>
-                <Icon name="heart" /> {active.hp} PV
+                <Icon name="heart" /> {selected(vitals)!.hp} PV
               </strong>
             </div>
           </div>
@@ -319,7 +331,7 @@ export function Play({
         </header>
         {!spectator && <Message message={view.message} state={state} />}
         <footer className="game-bottom">
-          <Board players={state.players} active={team.seat} focus={focus} onFocus={setFocus} />
+          <Board players={vitals.players} active={team.seat} focus={focus} onFocus={setFocus} />
           {spectator ? (
             <WatchBar player={team} />
           ) : (

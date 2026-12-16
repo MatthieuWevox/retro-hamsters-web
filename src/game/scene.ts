@@ -26,7 +26,7 @@ export interface SceneView {
   effect?: FxEvent
 }
 
-export function mount(parent: HTMLElement, initial: SceneView) {
+export function mount(parent: HTMLElement, initial: SceneView, onPaint: (state: State) => void) {
   let view = initial
   const tracking = new TrackingCamera()
   class Arena extends Phaser.Scene {
@@ -34,6 +34,7 @@ export function mount(parent: HTMLElement, initial: SceneView) {
     private ground!: GroundArt
     private current?: SceneView
     private flight?: Flight
+    private painted?: State
     private motion = preferences.motion
     preload() {
       this.load.image('room', room)
@@ -132,6 +133,12 @@ export function mount(parent: HTMLElement, initial: SceneView) {
         burst(c, camera, this.flight, elapsed)
       }
       if (state.result && preferences.motion) confetti(c, t)
+      // Ne signaler que les changements d'instantané. L'interface n'a pas à réagir
+      // à chacune des images intermédiaires de la trajectoire.
+      if (this.painted !== visible) {
+        this.painted = visible
+        onPaint(visible)
+      }
     }
   }
   const game = new Phaser.Game({
