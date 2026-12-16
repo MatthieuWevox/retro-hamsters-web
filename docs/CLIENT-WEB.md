@@ -28,7 +28,7 @@ Pour un objet doté de `minPower` et `maxPower`, maintenir Espace ou le bouton T
 
 Le joueur peut annuler la charge avec Échap ou en glissant hors du bouton. La charge est locale à son écran et à son tour. Une interruption, un changement de fenêtre ou la fin du tour l’annulent. Les raccourcis laissent la saisie du chat et les dialogues fonctionner normalement.
 
-Le hamster marche ou saute à gauche ou à droite. Afficher les terriers fermés, le plafond détruit par la roquette et le saut de sortie au tour suivant du hamster. Le client suit les positions et les changements de terrain envoyés par le serveur, y compris si une animation manque.
+Le hamster marche ou saute à gauche ou à droite. Dans un terrier intact, indiquer comment ouvrir le plafond sans perdre de PV depuis la position de départ (90°, puissance 100 %). Une fois le plafond détruit, proposer le saut de sortie au prochain tour de ce hamster. Afficher aussi les dégâts du tireur en cas d’impact trop proche. Le client suit les positions et les changements de terrain envoyés par le serveur, y compris si une animation manque.
 
 ## Adaptateur et tests
 

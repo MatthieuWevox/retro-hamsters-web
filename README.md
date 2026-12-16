@@ -31,7 +31,7 @@ npm start
 4. La flèche jaune marque le hamster actif. Chaque étiquette indique le numéro d’équipe puis le numéro de hamster. Un tour dure 60 secondes. Sélectionner l’objet et viser en cliquant sur le terrain ou en réglant l’angle. Pour la roquette ou la grenade, maintenir **Espace** ou le bouton **Tirer**, puis relâcher. Le **lance-roquettes** est sélectionné au début de chaque tour. Les roquettes et grenades sont illimitées. L’équipe partage **10 balles** de pistolet. Un tir au pistolet accepté dépense une balle, même s’il manque sa cible. Un tir accepté clôt le tour. **Passer** le termine sans tir.
 5. Pour une première manche courte, choisir **Petite** et **1** hamster. Avancer vers le centre avec les flèches. Le vent dévie les roquettes. Les grenades rebondissent deux fois au maximum. Seules les roquettes creusent le sol. La dernière équipe vivante gagne.
 
-**Sortir d’un terrier** — Un hamster peut commencer enfermé sous terre. Viser le plafond à 90° avec le lance-roquettes. L’explosion ouvre le toit, coûte des PV et termine le tour. Lorsque ce hamster rejoue, sauter vers le bord puis continuer le tour. Le jeu affiche un conseil à chaque étape.
+**Sortir d’un terrier** — Un hamster peut commencer enfermé sous terre. Depuis la position de départ, viser le plafond à 90° et maintenir **Espace** jusqu’à 100 %. Au relâchement, la roquette ouvre le toit sans blesser le hamster et le tour se termine. Lorsque ce hamster rejoue, sauter vers un rebord libre avec **Maj + ←** ou **Maj + →**. Il peut encore jouer après le saut. Attention aux parois proches, le souffle peut blesser le tireur.
 
 | Entrée | Effet |
 |---|---|
