@@ -22,6 +22,12 @@ La maquette sert de guide. Dessiner des boutons actifs, conserver un focus visib
 
 Sélectionner le lance-roquettes au début du tour. Afficher les roquettes et les grenades illimitées et les dix balles de pistolet partagées par l’équipe. Désactiver le pistolet quand son stock est épuisé. Montrer la puissance pour les roquettes et les grenades et distinguer leurs trajectoires.
 
+Les flèches ← et → déplacent le hamster. Maj avec l’une de ces flèches le fait sauter. Les flèches ↑ et ↓ règlent l’angle. Ces commandes restent utilisables après un clic sur l’inventaire ou sur le réglage de l’angle.
+
+Pour un objet doté de `minPower` et `maxPower`, maintenir Espace ou le bouton Tirer augmente la puissance de façon linéaire en 1,5 seconde. La jauge colorée à côté du hamster actif reste au maximum jusqu’au relâchement. Le client calcule l’entier à envoyer à partir du temps écoulé, indépendamment du nombre d’images rendues. Le serveur reçoit une seule action au relâchement, au format du protocole 2. Le pistolet envoie son action immédiatement, sans champ `power`.
+
+Le joueur peut annuler la charge avec Échap ou en glissant hors du bouton. La charge est locale à son écran et à son tour. Une interruption, un changement de fenêtre ou la fin du tour l’annulent. Les raccourcis laissent la saisie du chat et les dialogues fonctionner normalement.
+
 Le hamster marche ou saute à gauche ou à droite. Afficher les terriers fermés, le plafond détruit par la roquette et le saut de sortie au tour suivant du hamster. Le client suit les positions et les changements de terrain envoyés par le serveur, y compris si une animation manque.
 
 ## Adaptateur et tests

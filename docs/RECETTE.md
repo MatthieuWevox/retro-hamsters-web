@@ -1,14 +1,32 @@
-# Recette web · Arsenal et terriers
+# Recette web · Commandes, arsenal et terriers
 
 ## Parcours en images
 
 | Écran | Comportement observé |
 |---|---|
+| [Charge dans le terrier](recette/arsenal/charge-terrier.png) | La jauge accompagne le hamster actif, à côté du personnage et à distance du viseur. |
+| [Puissance maximale](recette/arsenal/charge.png) | À 100 %, le tir attend toujours le relâchement. Le joueur peut encore l’annuler. |
 | [Départ dans un terrier](recette/arsenal/terrier.png) | Le toit est fermé. Le lance-roquettes est sélectionné. Les roquettes et grenades sont illimitées et le pistolet possède dix balles. |
 | [Après le tir](recette/arsenal/terrier-ouvert.png) | Le toit a disparu. Le hamster est toujours dans le creux. Les deux écrans voient les mêmes cellules modifiées. |
 | [Saut de sortie](recette/arsenal/terrier-sortie.png) | Le hamster retrouve la surface avec 60 PV. Il peut encore jouer. Le tour et son échéance sont inchangés par le saut. |
-| [Grenade sur téléphone](recette/arsenal/grenade-portrait.png) | Les commandes de saut sont séparées de la marche. La sélection de la grenade permet de régler sa puissance. |
+| [Grenade sur téléphone](recette/arsenal/grenade-portrait.png) | Le doigt reste posé sur **Tirer**. La jauge est agrandie et l’utilisateur peut glisser hors du bouton pour annuler. |
 | [Pistolet vide](recette/arsenal/pistolet-vide.png) | Les trois hamsters ont partagé les dix balles. L’objet est désactivé au clavier et à la souris. Les deux autres restent disponibles. |
+
+## Contrôler le tir
+
+Les tests de [charge](../e2e/charge.spec.ts) enregistrent les requêtes d’action, y compris les tentatives en double. Pour un contrôle reproductible à la milliseconde près, le test des trois puissances règle temporairement l’horloge de mesure du geste dans un seul navigateur. Le serveur et le second joueur continuent normalement. Les autres parcours utilisent le temps réel.
+
+| Geste | Résultat attendu avec le catalogue par défaut |
+|---|---|
+| Appuyer et relâcher immédiatement | Une seule roquette, puissance 10 |
+| Tenir le bouton de la souris pendant 750 ms | Une seule grenade, puissance 55 |
+| Maintenir Espace 1 500 ms, répéter la touche, attendre encore 500 ms | La jauge reste à 100 et le serveur ne reçoit rien avant le relâchement |
+| Appuyer sur Espace avec le pistolet | Tir immédiat sans puissance, une seule balle consommée |
+| Annuler avec Échap, changer de fenêtre ou interrompre le pointeur | La jauge disparaît et aucune action ne part |
+| Écrire dans le chat | Les espaces et les flèches servent à la saisie |
+| Maintenir Espace au-delà de l’échéance du tour | Le tour suivant commence sans tir. Après retour au même joueur, il faut un nouvel appui. |
+
+Pour rejouer les contrôles de durée, du chat et des gestes tactiles, lancer `npm run test:e2e -- charge.spec.ts display.spec.ts`. L’expiration complète a été vérifiée séparément en maintenant la touche pendant un vrai tour de 60 s, animations désactivées. Le second joueur a passé son tour et seul un nouvel appui du premier joueur a déclenché un tir.
 
 ## Reproduire les essais
 
@@ -18,11 +36,17 @@
 4. Pour inverser les rôles, redémarrer la pile serveur avec `GAME_SEED=2 BURROW_CHANCE=100 docker compose up -d --wait`. Dans le client, exécuter `npm run test:e2e -- arsenal -g 'Sortie du terrier'` sans imposer le joueur 1. Le joueur 2 doit remonter à gauche.
 5. Suivre la [procédure des interruptions](../README.md#recette-des-interruptions) uniquement sur une pile isolée.
 
-Les tests du client compilé ont utilisé Chromium avec la passerelle, le moteur, PostgreSQL et Redis réels. Les deux directions de sortie ont été contrôlées, y compris les animations et la reconnexion après le saut. Le duel utilise deux processus Chromium indépendants. Le scénario des grenades vérifie les événements reçus sur trois écrans, dont celui d’un spectateur. Les essais mobiles utilisent des fenêtres et des interactions tactiles émulées.
+## Résultats avec le tir au maintien
 
-Les 20 scénarios Playwright ont réussi après réinstallation du client depuis un clone propre. Ils incluent un duel jusqu’à la victoire avec départ souterrain, une égalité, une manche à trois hamsters par camp et une victoire à quatre joueurs. Le duel en surface a également été rejoué avec `BURROW_CHANCE=0`. Un second duel enregistré en sept tours a employé les trois objets et le saut. Les deux navigateurs ont vu Léa gagner avec 20 PV, contre 0 pour Hugo.
+Les tests ont utilisé le client compilé dans Chromium, la passerelle, le moteur, PostgreSQL et Redis. Un second projet Compose démarré depuis un clone propre a servi aux essais de coupure et aux variantes de carte. L’installation et la compilation du client ont été répétées dans un clone propre avec `npm ci` et `npm run build`.
 
-Les 19 tests unitaires couvrent notamment les collisions du viseur et des étiquettes, le cadrage d’un saut, les contacts de la grenade et le filtrage des versions. La première recette a révélé un refus de la réponse `PrivateCode` lors du transfert d’hôte. Après correction, le nouvel hôte retrouve le code à quatre chiffres avec son zéro initial. Les deux tests de reprise après interruption et le test d’audience (64 puis 32 spectateurs) sont passés.
+- **24 tests unitaires réussis** avec `npm test`. Ils couvrent notamment les bornes de puissance, le placement de la jauge sur un terrain dense ou un petit écran, le cadrage d’un saut et le filtrage des versions.
+- **23 scénarios Playwright réussis** avec `npm run test:e2e`. Deux processus Chromium indépendants ont vu Léa remporter le duel avec 20 PV, contre 0 pour Hugo. Les essais incluent la rotation de trois hamsters par camp sur 17 tours, une égalité et une victoire à quatre joueurs.
+- **Deux parcours rejoués sur d’autres cartes**. Le second joueur est sorti du terrier à gauche avec la graine 2 et une fréquence de 100 %. Le duel sur une carte sans terrier s’est également terminé par la même victoire sur les deux écrans.
+- **Deux essais de reprise réussis** avec `npm run test:recovery`. Une interruption de Redis a annulé la charge en cours. Un nouvel appui a permis de tirer par HTTP. La reprise du flux a synchronisé les deux terrains. La suite couvre aussi le redémarrage de la passerelle et celui du serveur.
+- **Un test de diffusion réussi** avec `npm run test:audience`, pour deux groupes successifs de 64 puis 32 spectateurs.
+
+Les essais tactiles utilisent les gestes émulés de Chromium en 390 × 844. Ils couvrent l’annulation par glissement et le relâchement sur le bouton. Aucun appareil physique n’a été utilisé.
 
 ---
 

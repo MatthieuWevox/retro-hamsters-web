@@ -28,7 +28,7 @@ npm start
 1. **Créer** avec un pseudo. Communiquer l’ID de six chiffres et le code de quatre chiffres en privé. **Afficher** révèle le code au créateur, **Modifier** permet de le remplacer. Les zéros initiaux comptent.
 2. Sur le deuxième poste, **Rejoindre** avec son pseudo et les deux valeurs. Pour observer, choisir **Spectateur** et saisir l’ID, ainsi que le code si l’accès est privé. Le spectateur peut entrer en cours de jeu.
 3. Choisir la couleur de son équipe. Le créateur règle l’effectif commun (1 à 4), la carte et l’accès spectateur. Toute modification de taille ou d’effectif remet les confirmations à zéro. Tous les joueurs choisissent **Je suis prêt**, puis le créateur **Lancer la partie**.
-4. La flèche jaune marque le hamster actif. Chaque étiquette indique le numéro d’équipe puis le numéro de hamster. Un tour dure 60 secondes. Sélectionner l’objet, viser en cliquant sur le terrain ou en réglant l’angle, puis **Tirer**. Le **lance-roquettes** est sélectionné au début de chaque tour. Les roquettes et grenades sont illimitées. L’équipe partage **10 balles** de pistolet. Un tir au pistolet accepté dépense une balle, même s’il manque sa cible. Un tir accepté clôt le tour. **Passer** le termine sans tir.
+4. La flèche jaune marque le hamster actif. Chaque étiquette indique le numéro d’équipe puis le numéro de hamster. Un tour dure 60 secondes. Sélectionner l’objet et viser en cliquant sur le terrain ou en réglant l’angle. Pour la roquette ou la grenade, maintenir **Espace** ou le bouton **Tirer**, puis relâcher. Le **lance-roquettes** est sélectionné au début de chaque tour. Les roquettes et grenades sont illimitées. L’équipe partage **10 balles** de pistolet. Un tir au pistolet accepté dépense une balle, même s’il manque sa cible. Un tir accepté clôt le tour. **Passer** le termine sans tir.
 5. Pour une première manche courte, choisir **Petite** et **1** hamster. Avancer vers le centre avec les flèches. Le vent dévie les roquettes. Les grenades rebondissent deux fois au maximum. Seules les roquettes creusent le sol. La dernière équipe vivante gagne.
 
 **Sortir d’un terrier** — Un hamster peut commencer enfermé sous terre. Viser le plafond à 90° avec le lance-roquettes. L’explosion ouvre le toit, coûte des PV et termine le tour. Lorsque ce hamster rejoue, sauter vers le bord puis continuer le tour. Le jeu affiche un conseil à chaque étape.
@@ -40,11 +40,15 @@ npm start
 | ↑ et ↓, clic ou toucher du terrain | Régler l’angle. Cliquer sur la cible règle aussi le sens. |
 | X | Inverser le sens |
 | 1, 2 et 3 | Choisir le lance-roquettes, la grenade ou le pistolet |
-| + et − | Ajuster la puissance de la roquette ou de la grenade |
-| Espace | Tirer. Si un bouton a le focus clavier, Espace active ce bouton. |
+| Espace ou bouton Tirer | Charger la roquette ou la grenade en maintenant, puis tirer en relâchant. Le pistolet tire dès l’appui. |
+| Échap ou glissement hors du bouton Tirer | Annuler la charge sans terminer le tour |
 | F et V | Centrer le hamster actif ou revenir à la vue globale |
 | Bouton d’équipe | Repérer les survivants de cette équipe l’un après l’autre |
 | Tab, Entrée et Échap | Parcourir, confirmer, fermer une fenêtre |
+
+**Doser un tir** — À côté du hamster, la jauge passe progressivement de 10 à 100 % en 1,5 seconde avec les règles par défaut. À mi-course (0,75 s), elle indique 55 %. Elle reste pleine tant que tu maintiens la commande. Seul le relâchement envoie le tir. Sur écran tactile, garde le doigt sur **Tirer** pour charger et glisse en dehors pour annuler. Si tu as sélectionné un autre hamster avec le bandeau des équipes, la caméra revient sur le tien au début de la charge.
+
+**Clavier** — Dans les commandes de jeu, les flèches et Espace conservent leur rôle après sélection d’un objet ou réglage de l’angle. Utilise Entrée pour activer le bouton ciblé par Tab. Les raccourcis du jeu sont suspendus pendant la saisie d’un message ou dans une boîte de dialogue. La perte du focus, l’ouverture de l’aide, la déconnexion ou la fin du tour annulent la charge.
 
 Le mode rapproché affiche une vue d’ensemble avec le cadre de la caméra. Le menu **Options** et l’aide en jeu permettent de couper les sons et les animations. L’état reste jouable avec les animations désactivées. Le plein écran dépend de l’API du navigateur. Les joueurs peuvent échanger des messages et des réactions éphémères. Les spectateurs n’y ont pas accès.
 
@@ -84,6 +88,7 @@ Pour Playwright, laisser l’API, Redis et le client démarrés. Le test utilise
 ```sh
 npm run test:e2e
 CAPTURES=/tmp/retro-hamsters npm run test:e2e -- duel
+CAPTURES=/tmp/retro-hamsters npm run test:e2e -- charge.spec.ts display.spec.ts
 ```
 
 Pour vérifier le scénario avec terrier, démarrer une pile de recette avec `GAME_SEED=5 docker compose up --build` et la probabilité par défaut de 30 %. Exécuter `RH_EXPECT_BURROW=1 CAPTURES=/tmp/retro-hamsters npm run test:e2e -- arsenal`. Ces tests contrôlent le retour à la surface, les animations sur plusieurs écrans, les réserves et la reprise de session.
