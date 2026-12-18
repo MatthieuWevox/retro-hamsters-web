@@ -195,7 +195,8 @@ test('Un tir contre une paroi proche blesse le hamster sur les deux écrans', as
       undefined,
       { timeout: 3000 },
     )
-    await actor.waitForTimeout(70)
+    // Viser la fin de la propagation pour que la capture montre le rayon du souffle.
+    await actor.waitForTimeout(140)
     await actor.screenshot({ path: process.env.CAPTURES + '/onde-roquette.png' })
   }
   await active(other)

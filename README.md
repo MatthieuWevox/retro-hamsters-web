@@ -39,7 +39,7 @@ npm start
 
 **Tirer et se protéger**
 
-- La **roquette** explose dès l’impact. Son souffle peut projeter le tireur comme ses adversaires, jusqu’à 14 cellules de rayon par défaut. Les dégâts peuvent porter plus loin.
+- La **roquette** explose dès l’impact. Son souffle peut projeter le tireur comme ses adversaires, dans un rayon de 9 cellules par défaut. Les dégâts peuvent porter plus loin.
 - La **grenade** rebondit sur le terrain et sur les hamsters, roule et finit par s’immobiliser. Son compteur démarre au lancer, même si elle reste en l’air. Elle explose après 3 secondes sur la carte, avec un souffle de 11 cellules. Si elle sort du plateau, elle disparaît. Le bandeau affiche le décompte même quand les animations sont coupées.
 - La balle du **pistolet** repousse uniquement sa cible, jusqu’à 3 cellules. Attention au bord des falaises.
 - Une chute de **4 hauteurs** de hamster (32 cellules) coûte 5 PV. Chaque demi-hauteur complète en plus coûte encore 5 PV. Seul le dénivelé entre le départ et l’arrivée compte. Le saut à plat reste sans danger.

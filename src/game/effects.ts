@@ -182,6 +182,12 @@ function wave(c: Pen, radius: number, progress: number, grenade: boolean) {
   c.restore()
 }
 
+// Garder un petit flash de contact même si le serveur désactive la poussée.
+export function rocketFlash(damageRadius: number, waveRadius?: number) {
+  const maximum = damageRadius * 0.6
+  return waveRadius === undefined ? maximum : Math.min(maximum, Math.max(4, waveRadius * 0.75))
+}
+
 export function burst(c: Pen, camera: Camera, flight: Flight, elapsed: number) {
   const { action } = flight
   if (!action.impact || elapsed < 0 || elapsed > 650) return
@@ -189,7 +195,14 @@ export function burst(c: Pen, camera: Camera, flight: Flight, elapsed: number) {
   const { kind } = action
   const grenade = kind === 'grenade'
   const explosive = kind === 'rocket' || grenade
-  const radius = camera.size * (explosive ? flight.previous.rules[kind].radius * 0.6 : 4)
+  const { rules } = flight.previous
+  const cells =
+    kind === 'rocket'
+      ? rocketFlash(rules.rocket.radius, flight.physics?.rocket.waveRadius)
+      : grenade
+        ? rules.grenade.radius * 0.6
+        : 4
+  const radius = camera.size * cells
   const t = elapsed / 650
   const count = explosive ? 45 : 16
   c.save()
