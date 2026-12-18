@@ -17,7 +17,7 @@ const weapons = [
     kind: 'grenade',
     name: 'Grenade',
     label: 'Grenade',
-    tip: 'Rebondit, roule et explose en fin de mèche',
+    tip: 'Rebondit, roule et creuse le sol en explosant à la fin de la mèche',
   },
   { kind: 'pistol', name: 'Pistolet', label: 'Pistolet', tip: 'Tir direct · repousse la cible' },
 ] as const

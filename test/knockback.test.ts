@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { Physics, Terrain } from '../shared/contract'
-import { rocketFlash } from '../src/game/effects'
+import { grenadeChips, rocketFlash } from '../src/game/effects'
 import { knockback } from '../src/game/knockback'
 
 const physics: Physics = {
@@ -20,6 +20,29 @@ const ground = (): Terrain => ({
 })
 const before = { x: 22, y: 40 },
   impact = { x: 18, y: 36 }
+
+test('les copeaux de grenade proviennent uniquement des cellules détruites à la détonation', () => {
+  const old = ground()
+  old.rows[45] = [[0, 160]]
+  old.rows[46] = [
+    [2, 1],
+    [70, 2],
+  ]
+  const crater = structuredClone(old)
+  crater.rows[45] = [
+    [0, 16],
+    [17, 143],
+  ]
+  crater.rows[46] = [
+    [2, 1],
+    [70, 1],
+  ]
+  assert.deepEqual(grenadeChips(old, crater, []), [])
+  assert.deepEqual(grenadeChips(old, crater, [45, 46]), [
+    { x: 16, y: 45 },
+    { x: 71, y: 46 },
+  ])
+})
 
 test('la vague de roquette atteint un hamster à quatre cellules en 80 ms puis rejoint sa position mesurée', () => {
   const after = { x: 27, y: 40 }

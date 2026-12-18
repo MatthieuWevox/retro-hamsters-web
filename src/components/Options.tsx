@@ -72,8 +72,8 @@ export function Options({ spectator = false }: { spectator?: boolean }) {
           <p>Maintiens Tirer pour charger (1,5 s au maximum). Glisse hors du bouton pour annuler.</p>
           <p>
             La dernière équipe en vie gagne. Tu as 10 balles. Chaque impact repousse la cible. Roquettes
-            et grenades sont illimitées. Le vent dévie la roquette. La grenade peut rouler jusqu’à la fin
-            du décompte.
+            et grenades sont illimitées. Le vent dévie la roquette. Elle creuse le sol à l’impact. La
+            grenade rebondit, roule et creuse le sol à la fin du décompte.
           </p>
           <p>
             Attention au souffle ! Une chute de 4 hauteurs de hamster ou plus te coûte des PV. Pour

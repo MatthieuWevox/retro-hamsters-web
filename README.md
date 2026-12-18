@@ -12,7 +12,7 @@ Le [Dockerfile](Dockerfile) compile les ressources avec Node 24, puis installe l
 
 ## Lancement
 
-Utiliser le serveur et les adaptateurs compatibles avec le protocole **2.1**. Le format des commandes et des messages V2 reste inchangé. La [minuterie de grenade](https://github.com/MatthieuWevox/retro-hamsters-protocol/blob/main/docs/PROTOCOLE-V2.md#souffle-recul-et-minuterie) produit deux rapports pendant la résolution du tir.
+Utiliser le serveur et les adaptateurs compatibles avec le protocole **2.2**. Le format des commandes et des messages V2 reste inchangé. La [minuterie de grenade](https://github.com/MatthieuWevox/retro-hamsters-protocol/blob/main/docs/PROTOCOLE-V2.md#souffle-recul-et-minuterie) produit deux rapports pendant la résolution du tir.
 
 Sur l’hôte, démarrer d’abord le [serveur de jeu](https://github.com/MatthieuWevox/retro-hamsters-server) de la même version avec `docker compose up --build` dans son propre dossier. Attendre la réponse `{"ok":true}` de [sa sonde](http://127.0.0.1:3100/health/ready).
 
@@ -35,12 +35,12 @@ npm start
 2. Sur le deuxième poste, **Rejoindre** avec son pseudo et les deux valeurs. Pour observer, choisir **Spectateur** et saisir l’ID, ainsi que le code si l’accès est privé. Le spectateur peut entrer en cours de jeu.
 3. Choisir la couleur de son équipe. Le créateur règle l’effectif commun (1 à 4), la carte et l’accès spectateur. Toute modification de taille ou d’effectif remet les confirmations à zéro. Tous les joueurs choisissent **Je suis prêt**, puis le créateur **Lancer la partie**.
 4. La flèche jaune marque le hamster actif. Chaque étiquette indique le numéro d’équipe puis le numéro de hamster. Un tour dure 60 secondes. Sélectionner l’objet et viser en cliquant sur le terrain ou en réglant l’angle. Pour la roquette ou la grenade, maintenir **Espace** ou le bouton **Tirer**, puis relâcher. Le **lance-roquettes** est sélectionné au début de chaque tour. Les roquettes et grenades sont illimitées. L’équipe partage **10 balles** de pistolet. Un tir au pistolet accepté dépense une balle, même s’il manque sa cible. Un tir accepté clôt le tour. **Passer** le termine sans tir.
-5. Pour une première manche courte, choisir **Petite** et **1** hamster. Avancer vers le centre avec les flèches. Le vent dévie les roquettes. Les grenades rebondissent deux fois au maximum. Seules les roquettes creusent le sol. La dernière équipe vivante gagne.
+5. Pour une première manche courte, choisir **Petite** et **1** hamster. Avancer vers le centre avec les flèches. Le vent dévie les roquettes. Les grenades rebondissent deux fois au maximum. Les roquettes et les grenades creusent le sol en explosant. La dernière équipe vivante gagne.
 
 **Tirer et se protéger**
 
 - La **roquette** explose dès l’impact. Son souffle peut projeter le tireur comme ses adversaires, dans un rayon de 9 cellules par défaut. Les dégâts peuvent porter plus loin.
-- La **grenade** rebondit sur le terrain et sur les hamsters, roule et finit par s’immobiliser. Son compteur démarre au lancer, même si elle reste en l’air. Elle explose après 3 secondes sur la carte, avec un souffle de 11 cellules. Si elle sort du plateau, elle disparaît. Le bandeau affiche le décompte même quand les animations sont coupées.
+- La **grenade** rebondit sur le terrain et sur les hamsters, roule et finit par s’immobiliser. Son compteur démarre au lancer, même si elle reste en l’air. Elle explose après 3 secondes sur la carte, avec un souffle de 11 cellules. Elle creuse un cratère de 9 cellules de rayon et peut faire tomber les hamsters qui perdent leur appui. Si elle sort du plateau, elle disparaît. Le bandeau affiche le décompte même quand les animations sont coupées.
 - La balle du **pistolet** repousse uniquement sa cible, jusqu’à 3 cellules. Attention au bord des falaises.
 - Une chute de **4 hauteurs** de hamster (32 cellules) coûte 5 PV. Chaque demi-hauteur complète en plus coûte encore 5 PV. Seul le dénivelé entre le départ et l’arrivée compte. Le saut à plat reste sans danger.
 
@@ -106,7 +106,7 @@ CAPTURES=/tmp/retro-hamsters npm run test:e2e -- duel
 CAPTURES=/tmp/retro-hamsters npm run test:e2e -- charge.spec.ts display.spec.ts
 ```
 
-Pour vérifier le scénario avec terrier, démarrer une pile de recette avec `GAME_SEED=5 docker compose up --build` et la probabilité par défaut de 30 %. Exécuter `RH_EXPECT_BURROW=1 CAPTURES=/tmp/retro-hamsters npm run test:e2e -- arsenal`. Ces tests contrôlent le retour à la surface, le souffle, la minuterie sur trois écrans, les réserves et la reprise de session pendant la mèche.
+Pour vérifier le scénario avec terrier, démarrer une pile de recette avec `GAME_SEED=5 docker compose up --build` et la probabilité par défaut de 30 %. Exécuter `RH_EXPECT_BURROW=1 CAPTURES=/tmp/retro-hamsters npm run test:e2e -- arsenal`. Ces tests contrôlent le retour à la surface, le souffle, la minuterie et le cratère de la grenade sur trois écrans, les réserves et la reprise de session pendant la mèche.
 
 `WEB_URL` change l’origine testée. `RH_PEER_WEB_URL` permet au second navigateur du duel de prendre une autre adresse. `RH_PEER_WS` permet de piloter un second Chromium déjà lancé par un serveur Playwright de même version, via une connexion de contrôle privée. En l’absence de ces variables, les deux navigateurs sont lancés localement. Les captures sont facultatives, sans trace ni vidéo des formulaires remplis.
 

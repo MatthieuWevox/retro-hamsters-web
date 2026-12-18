@@ -4,7 +4,7 @@ import { preferences, sound } from '../sound'
 import room from '../art/bureau.png'
 import { GroundArt } from './ground'
 import { height, viewport, shotViewport, width, TrackingCamera } from './coordinates'
-import { burst, confetti, contacts, type Flight, stars, trajectory } from './effects'
+import { burst, confetti, contacts, type Flight, grenadeChips, stars, trajectory } from './effects'
 import { overview } from './overview'
 import { drawPieces, type AimView } from './pieces'
 
@@ -75,6 +75,10 @@ export function mount(parent: HTMLElement, initial: SceneView, onPaint: (state: 
               hit: false,
               overview: fx ? shotViewport(prev, fx.points, action.kind === 'jump') : previousCamera,
               contacts: fx && action.kind === 'grenade' ? contacts(prev.terrain!, fx) : undefined,
+              chips:
+                detonation && action.changedRows.length
+                  ? grenadeChips(prev.terrain!, next.state.terrain!, action.changedRows)
+                  : undefined,
             }
           : undefined
       } else {
