@@ -1,12 +1,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { Physics, Terrain } from '../shared/contract'
+import { rocketFlash } from '../src/game/effects'
 import { knockback } from '../src/game/knockback'
 
 const physics: Physics = {
   version: 2,
   fallHeights: 4,
-  rocket: { waveRadius: 14, lift: 5, push: 10 },
+  rocket: { waveRadius: 9, lift: 5, push: 10 },
   grenade: { waveRadius: 11, lift: 3, push: 7 },
   waveMs: 180,
   fuseMs: 3000,
@@ -18,20 +19,20 @@ const ground = (): Terrain => ({
   rows: [[], ...Array.from({ length: 89 }, () => [])],
 })
 const before = { x: 22, y: 40 },
-  impact = { x: 15, y: 36 }
+  impact = { x: 18, y: 36 }
 
-test('la vague atteint à mi-parcours un hamster à mi-rayon puis rejoint sa position mesurée', () => {
+test('la vague de roquette atteint un hamster à quatre cellules en 80 ms puis rejoint sa position mesurée', () => {
   const after = { x: 27, y: 40 }
   const map = ground()
   const at = (t: number) => knockback(before, after, undefined, t, impact, 'rocket', physics, map, 8)
-  assert.equal(at(89).x, 22)
-  assert.equal(at(90).y, 40)
-  assert.equal(at(210).x, 24.5)
-  assert.equal(at(210).y, 37)
-  assert.equal(at(330).x, 27)
-  assert.equal(at(330).y, 40)
+  assert.equal(at(79).x, 22)
+  assert.equal(at(80).y, 40)
+  assert.equal(at(200).x, 24.5)
+  assert.equal(at(200).y, 37)
+  assert.equal(at(320).x, 27)
+  assert.equal(at(320).y, 40)
   map.rows[32] = [[18, 14]]
-  assert.equal(at(210).y, 40)
+  assert.equal(at(200).y, 40)
 })
 
 test('le recul précède la chute et ne dépasse jamais les coordonnées du serveur', () => {
@@ -54,4 +55,11 @@ test('sans configuration ou souffle, une chute reste visible sans mouvement para
     assert.equal(at(160).y, 42.5)
     assert.equal(at(320).y, 50)
   }
+})
+
+test('le flash de la roquette rétrécit avec le souffle, sans disparaître à rayon nul', () => {
+  assert.equal(rocketFlash(18, physics.rocket.waveRadius), 6.75)
+  assert(rocketFlash(18, 9) < rocketFlash(18, 14))
+  assert.equal(rocketFlash(18, 0), 4)
+  assert.equal(rocketFlash(18), 18 * 0.6)
 })

@@ -9,7 +9,7 @@ Les 30 tests unitaires passent. Les 25 parcours Playwright couvrent notamment le
 | Capture | Observation |
 |---|---|
 | [Compte à rebours](recette/physique/grenade-minuterie.png) | Le décompte reste à côté du projectile, du côté libre. Le bandeau remplace temporairement l’horloge du tour. |
-| [Souffle de la roquette](recette/physique/onde-roquette.png) | L’anneau atteint le tireur dans le terrier. Il recule puis tombe dans le cratère. |
+| [Souffle de la roquette](recette/physique/onde-roquette.png) | L’anneau de 9 cellules de rayon atteint le tireur dans le terrier. Il recule puis tombe dans le cratère. |
 
 ## Parcours en images
 
