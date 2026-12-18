@@ -1,4 +1,4 @@
-import type { Admission, Join, Offer, Problem, Spectate } from '../../shared/contract'
+import type { Admission, Join, Offer, Physics, Problem, Spectate } from '../../shared/contract'
 
 export class RequestError extends Error {
   constructor(
@@ -8,14 +8,9 @@ export class RequestError extends Error {
     super(message)
   }
 }
-export async function request<T>(
-  path: string,
-  method: string,
-  body?: unknown,
-  token?: string,
-): Promise<T> {
+async function api<T>(path: string, method: string, body?: unknown, token?: string): Promise<T> {
   try {
-    const response = await fetch('/api/v2/games' + path, {
+    const response = await fetch('/api/v2' + path, {
       method,
       cache: 'no-store',
       signal: AbortSignal.timeout(6000),
@@ -37,6 +32,11 @@ export async function request<T>(
     throw new RequestError('UNAVAILABLE', 'Serveur injoignable. Reconnexion en cours…')
   }
 }
+
+export const request = <T>(path: string, method: string, body?: unknown, token?: string) =>
+  api<T>('/games' + path, method, body, token)
+
+export const physicsSettings = () => api<Physics>('/physics', 'GET')
 
 export const create = (name: string) => request<Admission>('', 'POST', { name })
 export const join = (id: string, input: Join) =>

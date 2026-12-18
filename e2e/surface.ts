@@ -43,9 +43,8 @@ export async function surface(...players: Page[]) {
           const side = index % 2 === 0 ? 'droite' : 'gauche'
           await action(actor, () => click(actor, 'Sauter à ' + side))
           if (players.length === 4) {
-            // Garder le deuxième duel visible par-dessus les deux bords du cratère.
-            const back = side === 'droite' ? 'gauche' : 'droite'
-            for (let i = 0; i < 2; i++) await action(actor, () => click(actor, 'Déplacer à ' + back))
+            // S'éloigner du puits pour garder une ligne de tir après deux reculs.
+            for (let i = 0; i < 2; i++) await action(actor, () => click(actor, 'Déplacer à ' + side))
           }
         }
         await action(actor, () => click(actor, 'Passer'))

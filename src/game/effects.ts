@@ -1,9 +1,10 @@
-import type { ActionReport, FxEvent, Point, State, Terrain } from '../../shared/contract'
-import { point, type Camera } from './coordinates'
+import type { ActionReport, FxEvent, Physics, Point, State, Terrain } from '../../shared/contract'
+import { point, type Camera, type Geometry } from './coordinates'
 import { solid } from './ground'
 import { item } from './items'
 
 export type Flight = {
+  physics?: Physics
   previous: State
   action: ActionReport
   start: number
@@ -61,7 +62,8 @@ export function trajectory(c: Pen, camera: Camera, flight: Flight, time: number)
   }
   c.globalAlpha = 1
   const index = Math.floor(end)
-  const p = point(camera, sample(fx, progress))
+  const position = sample(fx, progress)
+  const p = point(camera, position)
   if (grenade) {
     for (const contact of flight.contacts ?? []) {
       const t = (time - flight.start - contact.ms) / 160
@@ -81,7 +83,15 @@ export function trajectory(c: Pen, camera: Camera, flight: Flight, time: number)
       }
     }
     c.globalAlpha = 1
-    item(c, 'grenade', p.x, p.y, 2, (time - flight.start) / 82)
+    const spin = (position.x - fx.points[0].x) * 0.45
+    item(c, 'grenade', p.x, p.y - 7, 2, spin)
+    if (!flight.action.impact && (!flight.physics || fx.durationMs === flight.physics.fuseMs))
+      fuseBadge(
+        c,
+        fusePosition(camera, p, flight.previous.players),
+        fx.durationMs * (1 - progress),
+        fx.durationMs,
+      )
     return
   }
   if (rocket) {
@@ -122,6 +132,56 @@ export function trajectory(c: Pen, camera: Camera, flight: Flight, time: number)
   c.fillRect(p.x - 9, p.y - 1, 18, 3)
 }
 
+// Garder le décompte à côté du projectile, même au repos ou au bord du cadre.
+export function fusePosition(camera: Camera, p: Point, players: Geometry['players']) {
+  const y = Math.max(104, Math.min(688, p.y - 56))
+  const gap = 5 * camera.size + 7
+  const boxes = players
+    .flatMap((team) => team.hamsters.filter((h) => h.hp).map((h) => point(camera, h)))
+    .filter((h) => h.y >= y - 8 && h.y <= y + 50 + 9 * camera.size)
+  const candidates = [p.x + 28, p.x - 128, p.x + gap, p.x - gap - 100]
+  const x = candidates.find(
+    (x) => x >= 12 && x <= 1488 && boxes.every((h) => x + 100 < h.x - gap || x > h.x + gap),
+  )
+  return { x: x ?? Math.max(12, Math.min(1488, p.x < 800 ? p.x + 28 : p.x - 128)), y }
+}
+
+function fuseBadge(c: Pen, { x, y }: Point, remaining: number, duration: number) {
+  const urgent = remaining <= 1000
+  const color = urgent ? '#ff687e' : '#b4ff51'
+  c.save()
+  c.translate(Math.round(x), Math.round(y))
+  c.fillStyle = '#160f2d'
+  c.fillRect(-3, 0, 106, 42)
+  c.fillRect(0, -3, 100, 48)
+  c.fillStyle = color
+  c.fillRect(3, 36, Math.ceil((94 * remaining) / duration), 5)
+  c.font = '600 25px "IBM Plex Mono",monospace'
+  c.textAlign = 'center'
+  c.fillText((Math.ceil(remaining / 100) / 10).toFixed(1).replace('.', ',') + ' s', 50, 27)
+  c.restore()
+}
+
+function wave(c: Pen, radius: number, progress: number, grenade: boolean) {
+  if (!radius || progress >= 1.6) return
+  const r = radius * Math.min(1, progress)
+  const count = Math.max(16, Math.ceil((Math.PI * r) / 2))
+  c.save()
+  c.globalAlpha = Math.min(1, (1.6 - progress) / 0.7)
+  for (let i = 0; i < count; i++) {
+    const angle = (i * 2 * Math.PI) / count
+    const x = Math.cos(angle),
+      y = Math.sin(angle)
+    c.fillStyle = grenade ? '#72ffc4' : '#ffad52'
+    c.fillRect(Math.round(r * x) - 3, Math.round(r * y) - 3, 7, 7)
+    if (i % 5 !== 0) {
+      c.fillStyle = '#fffbc2'
+      c.fillRect(Math.round((r + 4) * x) - 2, Math.round((r + 4) * y) - 2, 4, 4)
+    }
+  }
+  c.restore()
+}
+
 export function burst(c: Pen, camera: Camera, flight: Flight, elapsed: number) {
   const { action } = flight
   if (!action.impact || elapsed < 0 || elapsed > 650) return
@@ -135,7 +195,7 @@ export function burst(c: Pen, camera: Camera, flight: Flight, elapsed: number) {
   c.save()
   c.translate(origin.x, origin.y)
   if (t < 0.35) {
-    const r = radius * (0.35 + 2 * t)
+    const r = radius * (0.3 + 1.55 * t)
     c.fillStyle = grenade ? '#a4ff48' : '#ff8d2a'
     c.beginPath()
     for (let i = 0; i < 24; i++) {
@@ -148,6 +208,8 @@ export function burst(c: Pen, camera: Camera, flight: Flight, elapsed: number) {
     c.fillRect(-r * 0.5, -r * 0.25, r, r * 0.5)
     c.fillRect(-r * 0.25, -r * 0.5, r * 0.5, r)
   }
+  if (explosive && flight.physics)
+    wave(c, flight.physics[kind].waveRadius * camera.size, elapsed / flight.physics.waveMs, grenade)
   c.globalAlpha = 1 - t * t
   const sparks = grenade
     ? ['#fffef8', '#ffed45', '#b4ff51', '#3ff1bc', '#ffc95d']

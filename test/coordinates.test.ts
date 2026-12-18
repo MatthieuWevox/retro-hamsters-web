@@ -4,7 +4,7 @@ import type { FxEvent, Terrain } from '../shared/contract'
 import { chargePlacement } from '../src/game/charge'
 import type { Geometry } from '../src/game/coordinates'
 import { aimAt, point, shotViewport, TrackingCamera, viewport, width } from '../src/game/coordinates'
-import { contacts, sample } from '../src/game/effects'
+import { contacts, fusePosition, sample } from '../src/game/effects'
 import { pitExit, solid } from '../src/game/ground'
 import { layoutLabels } from '../src/game/labels'
 
@@ -240,4 +240,16 @@ test('une grenade traverse une cavité et rebondit sur ses deux parois avant l�
   assert.deepEqual(sample(fx, 0), fx.points[0])
   assert.deepEqual(sample(fx, 0.375), { x: 4.5, y: 1 })
   assert.deepEqual(sample(fx, 1), fx.points.at(-1))
+})
+
+test('la mèche reste dans le cadre et évite le hamster voisin', () => {
+  const camera = { size: 10, dx: 0, dy: 0 }
+  const players = scene(160).players
+  players[0].hamsters[0].x = 110
+  assert(fusePosition(camera, { x: 1065, y: 455 }, players).x < 965)
+  assert(fusePosition(camera, { x: 1145, y: 455 }, players).x > 1145)
+  for (const x of [0, 1599]) {
+    const badge = fusePosition(camera, { x, y: 860 }, players)
+    assert(badge.x >= 12 && badge.x <= 1488 && badge.y < 700)
+  }
 })

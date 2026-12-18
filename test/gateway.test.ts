@@ -38,3 +38,15 @@ test('seule la lecture du code privé reçoit une réponse sans enveloppe de ver
   payload = { version: 1 }
   assert.equal((await app.inject(path + 'state')).statusCode, 503)
 })
+
+test('les paramètres de physique sont accessibles en lecture seule sans admission', async (t) => {
+  const app = await server(false)
+  t.after(() => app.close())
+  const path = '/api/v2/physics'
+  const value = { version: 2, fuseMs: 3000 }
+  const remote = t.mock.method(globalThis, 'fetch', async () => Response.json(value))
+  assert.deepEqual((await app.inject(path)).json(), value)
+  for (const method of ['PATCH', 'POST'] as const)
+    assert.equal((await app.inject({ method, url: path })).statusCode, 404)
+  assert.equal(remote.mock.callCount(), 1)
+})

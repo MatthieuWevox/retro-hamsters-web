@@ -4,6 +4,7 @@ import { numberOf, point, type Camera, type Focus, width } from './coordinates'
 import { layoutLabels, type Anchor, type Label } from './labels'
 import { sample, type Flight } from './effects'
 import { item } from './items'
+import { knockback } from './knockback'
 import { chargeMeter, chargePlacement } from './charge'
 
 type Pen = CanvasRenderingContext2D
@@ -123,6 +124,8 @@ export function drawPieces(
       let pose = idle(time, key)
       let flip = isActive ? aim.direction === 'left' : unit.x > state.terrain!.width / 2
       let bounce = 0
+      let damageAge = since
+      let tagUnit = unit
       if (isActive && flight?.fx && since < 0) {
         const { points } = flight.fx
         const departure = points.find((p) => p.x !== points[0].x)
@@ -150,6 +153,30 @@ export function drawPieces(
           y = before.y + 0.5 + (unit.y - before.y) * (fall ? t * t : t)
           bounce = Math.sin(t * Math.PI) * size * 0.62
           pose = t < 0.5 ? 'stride' : 'step'
+        } else if (
+          since >= 0 &&
+          report?.impact &&
+          (report.kind === 'rocket' || report.kind === 'grenade' || report.kind === 'pistol') &&
+          (hit || fall || before.x !== unit.x || before.y !== unit.y)
+        ) {
+          const motion = knockback(
+            before,
+            unit,
+            fall,
+            since,
+            report.impact,
+            report.kind,
+            flight.physics,
+            state.terrain!,
+            state.rules.height,
+          )
+          x = motion.x
+          y = motion.y + 0.5
+          if (since < motion.delay) tagUnit = before
+          damageAge = since - motion.delay
+          if (since < motion.landing && damageAge >= 0) pose = hit ? 'hurt' : 'jump'
+          else if (unit.hp && (fall || before.x !== unit.x))
+            dust(c, camera, unit, since - motion.landing)
         } else if (fall && since >= 0 && since < 340) {
           y = fall.from.y + 0.5 + (unit.y - fall.from.y) * (since / 340) ** 2
           pose = 'jump'
@@ -158,9 +185,9 @@ export function drawPieces(
           x += Math.sin((Math.PI * (since + duration)) / 180) * (flip ? 0.8 : -0.8)
           pose = 'chew'
         }
-        if (hit && since >= 0 && since < 400) {
+        if (hit && damageAge >= 0 && damageAge < 260) {
           pose = 'hurt'
-          bounce += Math.sin((since / 400) * Math.PI) * size * 1.9
+          if (!report?.impact) bounce += Math.sin((damageAge / 260) * Math.PI) * size
         }
       }
       if (state.result?.kind === 'winner' && state.result.seat === team.seat) {
@@ -196,11 +223,11 @@ export function drawPieces(
           y: Math.min(roof, head),
           head,
           team,
-          unit,
+          unit: tagUnit,
           active: isActive && !state.result,
         })
       }
-      if (hit > 0 && since >= 0 && since < 690)
+      if (hit > 0 && damageAge >= 0 && damageAge < 690)
         losses.push(() => {
           c.save()
           c.font = '700 35px "Pixelify Sans",monospace'
@@ -208,7 +235,7 @@ export function drawPieces(
           c.lineWidth = 7
           c.strokeStyle = ink
           c.fillStyle = '#ff7e79'
-          const top = Math.round(py - height - 60 - since * 0.11)
+          const top = Math.round(py - height - 60 - damageAge * 0.11)
           c.strokeText('−' + hit, pos.x, top)
           c.fillText('−' + hit, pos.x, top)
           c.restore()

@@ -61,11 +61,17 @@ test('Deux navigateurs jouent chacun leur tour et voient le même vainqueur', as
       const name = i % 2 ? 'Hugo' : 'Léa'
       for (const p of [a, b]) await expect(p.getByTestId('active')).toContainText(name)
       if (i === 1) {
+        const afterRecoil = (await state(b)).players[1].hamsters[0].x
         await action(b, () => click(b, 'Déplacer à gauche'))
-        expect((await state(a)).players[1].hamsters[0].x).toBeLessThan(before.players[1].hamsters[0].x)
+        expect((await state(a)).players[1].hamsters[0].x).toBeLessThan(afterRecoil)
       }
       await click(actor, 'Pistolet')
       await action(actor, () => click(actor, 'Tirer'))
+      if (i === 0) {
+        const hit = await state(b)
+        expect(hit.players[1].hamsters[0].x).toBe(before.players[1].hamsters[0].x + 3)
+        expect(hit.players[1].hamsters[0].hp).toBe(60)
+      }
       if (i < 4) await expect(actor.getByTestId('active')).not.toContainText(name)
     }
     for (const p of [a, b]) await expect(p.getByTestId('winner')).toHaveText('Victoire de Léa !')

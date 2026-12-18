@@ -14,7 +14,7 @@ import {
   state,
   watch,
 } from './tools'
-import { underground, openRoof } from './surface'
+import { underground, openRoof, surface } from './surface'
 
 const initialStock = { rocket: null, grenade: null, pistol: 10 }
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
@@ -112,13 +112,19 @@ test('Grenade sur les écrans du joueur, de l’adversaire et du spectateur', as
   const before = await state(actor)
   await click(actor, 'Grenade')
   await expect(button(actor, 'Grenade')).toHaveAttribute('aria-pressed', 'true')
-  await actor.getByLabel('Angle').fill('-45')
+  await actor.getByLabel('Angle').fill('-72')
   await shot(actor, 'grenade')
-  const { revision } = await chargedShot(actor, 48)
+  const { revision } = await chargedShot(actor, 21)
+  const timer = (page: Page) => page.getByRole('timer', { name: 'Mèche de la grenade' })
+  await Promise.all(clients.map((p) => expect(timer(p)).toBeVisible()))
+  expect((await state(other)).players).toEqual(before.players)
+  await shot(actor, 'grenade-minuterie')
   await expect(actor.getByTestId('active')).toContainText('Résolution')
   await expect(button(actor, 'Tirer')).toBeDisabled()
   await Promise.all(seen.map((check) => check('grenade')))
   await active(other)
+  await Promise.all(seen.map((check) => check('wave')))
+  await Promise.all(clients.map((p) => expect(timer(p)).toHaveCount(0)))
   const after = await state(other)
   expect(after.turn?.id).toBe(before.turn!.id + 1)
   expect(after.terrain).toEqual(before.terrain)
@@ -127,7 +133,16 @@ test('Grenade sur les écrans du joueur, de l’adversaire et du spectateur', as
     const volley = stream.frames.filter((f) => f.revision === revision)
     expect(volley.filter((f) => f.type === 'trajectory')).toHaveLength(1)
     expect(volley.filter((f) => f.action?.kind === 'grenade')).toHaveLength(1)
-    expect((await state(clients[i])).terrain).toEqual(after.terrain)
+    const launch = volley.find((f) => f.action)?.action
+    expect(launch?.impact).toBeNull()
+    expect(launch?.damage).toEqual([])
+    const detonation = stream.frames.filter((f) => f.revision === revision + 1)
+    expect(detonation).toHaveLength(1)
+    expect(detonation[0].action?.kind).toBe('grenade')
+    expect(detonation[0].action?.impact).toBeTruthy()
+    const observed = await state(clients[i])
+    expect(observed.terrain).toEqual(after.terrain)
+    expect(observed.players).toEqual(after.players)
   }
   await shot(actor, 'grenade-impact')
   await leave(v)
@@ -174,6 +189,15 @@ test('Un tir contre une paroi proche blesse le hamster sur les deux écrans', as
   // Sur une carte aléatoire sans terrier, le sol est la paroi la plus proche.
   await actor.getByLabel('Angle').fill(buried ? '0' : '-90')
   const { revision } = await chargedShot(actor, 100)
+  if (process.env.CAPTURES) {
+    await actor.waitForFunction(
+      () => document.querySelector('.stage')?.getAttribute('data-animation') === 'wave',
+      undefined,
+      { timeout: 3000 },
+    )
+    await actor.waitForTimeout(70)
+    await actor.screenshot({ path: process.env.CAPTURES + '/onde-roquette.png' })
+  }
   await active(other)
   const after = await state(other)
   const hp = after.players[seat - 1].hamsters[0].hp
@@ -286,6 +310,47 @@ test('Sortie du terrier à 100 PV en un seul saut au tour suivant', async ({
       () => feeds[0].frames.find((f) => f.revision === keyboardJump.revision && f.action)?.action?.kind,
     )
     .toBe('jump')
+  await leave(a)
+  await leave(b)
+  await b.close()
+})
+
+test('Souffle en surface puis reprise pendant la mèche, y compris sans animations', async ({
+  browser,
+  page: a,
+  baseURL,
+}) => {
+  const b = await screen(browser, baseURL)
+  await click(b, 'Options')
+  await b.getByLabel('Animations').uncheck()
+  await b.keyboard.press('Escape')
+  await a.goto('/')
+  const invite = await create(a)
+  await join(b, invite)
+  await click(a, 'Petite')
+  await click(a, '1')
+  await start(a, b)
+  const before = await surface(a, b)
+  await a.getByLabel('Angle').fill('-45')
+  await chargedShot(a, 100)
+  await active(b)
+  const blast = await state(b)
+  expect(blast.players[0].hamsters[0].x).toBeLessThan(before.players[0].hamsters[0].x)
+  expect(blast.players[1].hamsters).toEqual(before.players[1].hamsters)
+  expect((await state(a)).players).toEqual(blast.players)
+  await click(b, 'Grenade')
+  await b.getByLabel('Angle').fill('-90')
+  // Un clic bref au bouton lance la grenade à faible puissance.
+  await action(b, () => click(b, 'Tirer'))
+  await expect(b.getByRole('timer', { name: 'Mèche de la grenade' })).toBeVisible()
+  expect((await state(b)).players).toEqual(blast.players)
+  await a.reload()
+  await ready(a)
+  await active(a)
+  const after = await state(a)
+  expect(after.players[1].hamsters[0].hp).toBeLessThan(100)
+  expect(after.players).toEqual((await state(b)).players)
+  expect(after.turn?.id).toBe(before.turn!.id + 2)
   await leave(a)
   await leave(b)
   await b.close()

@@ -43,6 +43,7 @@ export async function server(serveFiles = true) {
       // Liste fermée. En particulier, /adapters et les en-têtes privés ne sont jamais relayés.
       const path = req.url.slice('/api/v2'.length)
       if (
+        !(req.method === 'GET' && path === '/physics') &&
         !/^\/games(?:\/\d{6}\/(?:join|spectate|state|code|settings|me|start|actions|heartbeat|resume|leave|social))?$/.test(
           path,
         )

@@ -1,5 +1,16 @@
 # Recette web · Commandes, arsenal et terriers
 
+## Physique du protocole 2.1
+
+Les [tests d’arsenal](../e2e/arsenal.spec.ts) utilisent la pile réelle. Joueur, adversaire et spectateur reçoivent une seule trajectoire et deux rapports pour la grenade. Aucun dégât n’est visible avant la détonation. Un rechargement pendant la mèche et un deuxième écran sans animation donnent les mêmes positions et les mêmes PV à la fin du tour. Le [duel](../e2e/duel.spec.ts) mesure le recul de trois cellules après la première balle, puis le déplacement volontaire à partir de cette nouvelle position.
+
+Les 30 tests unitaires passent. Les 25 parcours Playwright couvrent notamment le duel, la victoire devant un spectateur après les 60 secondes réelles, l’égalité, la manche à six hamsters et la partie à quatre joueurs. Les joueurs s’éloignent du trou avant de subir le recul des balles. Les deux tests de reprise passent après redémarrage de la passerelle, coupure de Redis et redémarrage du moteur. La diffusion a été contrôlée pour deux groupes successifs de 64 puis 32 spectateurs.
+
+| Capture | Observation |
+|---|---|
+| [Compte à rebours](recette/physique/grenade-minuterie.png) | Le décompte reste à côté du projectile, du côté libre. Le bandeau remplace temporairement l’horloge du tour. |
+| [Souffle de la roquette](recette/physique/onde-roquette.png) | L’anneau atteint le tireur dans le terrier. Il recule puis tombe dans le cratère. |
+
 ## Parcours en images
 
 | Écran | Comportement observé |
@@ -39,7 +50,7 @@ Pour rejouer les contrôles de durée, du chat et des gestes tactiles, lancer `n
 5. Pour vérifier le bord gauche, choisir la graine 3 et une fréquence de 100 %, puis créer une petite carte à deux équipes de quatre hamsters. Le premier hamster ouvre le toit. Passer les sept tours suivants. L’aide indique de sauter à droite. Après le saut, les deux écrans doivent afficher ce hamster en surface avec ses 100 PV.
 6. Suivre la [procédure des interruptions](../README.md#recette-des-interruptions) uniquement sur une pile isolée.
 
-## Résultats avec les terriers agrandis
+## Historique du protocole 2.0 avec les terriers agrandis
 
 Les tests ont utilisé le client compilé dans Chromium, la passerelle, le moteur, PostgreSQL et Redis. Un second projet Compose démarré depuis un clone propre a servi aux essais de coupure et aux variantes de carte. L’installation et la compilation du client ont été répétées dans un clone propre avec `npm ci` et `npm run build`.
 
