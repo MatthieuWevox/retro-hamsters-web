@@ -1,5 +1,11 @@
 # Recette web · Commandes, arsenal et terriers
 
+## Cratères de grenade · Protocole 2.2
+
+Les [tests d’arsenal](../e2e/arsenal.spec.ts) comparent les lignes modifiées sur les trois écrans du joueur, de son adversaire et du spectateur. Le [même lancer avant et après la détonation](recette/physique/cratere-grenade.png) montre les 100 PV du tireur pendant la mèche puis ses 68 PV et le sol creusé au tour suivant.
+
+Le test de reprise recharge un navigateur pendant la mèche et coupe les animations sur l’autre. Après un lancer vertical vers le bas, les deux retrouvent le même terrain et la même position au fond du cratère. Les 32 tests unitaires vérifient notamment que les copeaux proviennent des cellules que le serveur a retirées.
+
 ## Physique du protocole 2.1
 
 Les [tests d’arsenal](../e2e/arsenal.spec.ts) utilisent la pile réelle. Joueur, adversaire et spectateur reçoivent une seule trajectoire et deux rapports pour la grenade. Aucun dégât n’est visible avant la détonation. Un rechargement pendant la mèche et un deuxième écran sans animation donnent les mêmes positions et les mêmes PV à la fin du tour. Le [duel](../e2e/duel.spec.ts) mesure le recul de trois cellules après la première balle, puis le déplacement volontaire à partir de cette nouvelle position.

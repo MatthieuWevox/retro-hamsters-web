@@ -34,7 +34,7 @@ Le hamster marche ou saute à gauche ou à droite. Dans un terrier intact, indiq
 
 Lire les réglages de `GET /api/v2/physics` pour animer la propagation du souffle autour du point d’impact. Pour la roquette, dimensionner aussi le flash et les étincelles en fonction du rayon du souffle (9 cellules par défaut), indépendamment des dégâts. Afficher l’impulsion du hamster en partant de sa position précédente, puis sa chute depuis `falls[].from` le cas échéant. Une balle fait reculer la cible sans effet de zone. La roquette explose dès le contact. Les dégâts de chute commencent à quatre hauteurs de hamster.
 
-Pour une grenade qui reste sur la carte, le premier rapport décrit le lancer. La trajectoire contient les rebonds et le roulage jusqu’au repos. Afficher le compte à rebours près du projectile et dans le bandeau. Une nouvelle révision signale la détonation sans rejouer le son du lancer. Les PV restent inchangés pendant la mèche. Attendre la décision du serveur pour autoriser le tour suivant. Si un effet manque ou si l’utilisateur a désactivé les animations, appliquer chaque état reçu.
+Pour une grenade qui reste sur la carte, le premier rapport décrit le lancer. La trajectoire contient les rebonds et le roulage jusqu’au repos. Afficher le compte à rebours près du projectile et dans le bandeau. Une nouvelle révision signale la détonation sans rejouer le son du lancer. Les PV et le sol restent inchangés pendant la mèche. À la détonation, afficher le terrain reçu et animer les chutes. Les copeaux proviennent uniquement des cellules retirées sur les lignes de `changedRows`. Attendre la décision du serveur pour autoriser le tour suivant. Si un effet manque ou si l’utilisateur a désactivé les animations, appliquer chaque état reçu.
 
 ## Adaptateur et tests
 

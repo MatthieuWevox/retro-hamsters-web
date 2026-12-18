@@ -12,8 +12,24 @@ export type Flight = {
   hit: boolean
   overview?: Camera
   contacts?: ReturnType<typeof contacts>
+  chips?: Point[]
 }
 type Pen = CanvasRenderingContext2D
+
+// Prélever les copeaux dans les cellules réellement retirées à la détonation.
+export function grenadeChips(before: Terrain, after: Terrain, rows: number[]) {
+  const chips: Point[] = []
+  for (const y of rows) {
+    const removed: Point[] = []
+    for (const [start, length] of before.rows[y]) {
+      for (let x = start; x < start + length; x++) {
+        if (!solid(after, { x, y })) removed.push({ x, y })
+      }
+    }
+    if (removed.length) chips.push(removed[(y * 17) % removed.length])
+  }
+  return chips
+}
 
 // Le serveur fournit les points de contact. Ne pas déduire une trajectoire
 // du vent ou d'un changement de direction des échantillons arrondis.
@@ -205,6 +221,22 @@ export function burst(c: Pen, camera: Camera, flight: Flight, elapsed: number) {
   const radius = camera.size * cells
   const t = elapsed / 650
   const count = explosive ? 45 : 16
+  if (flight.chips && t < 0.8) {
+    const progress = t / 0.8
+    c.save()
+    c.globalAlpha = 1 - progress ** 3
+    for (const [i, chip] of flight.chips.entries()) {
+      const start = point(camera, chip)
+      const side = Math.sign(chip.x - action.impact.x) || (i % 2 ? 1 : -1)
+      const x = Math.round(start.x + side * camera.size * (4 + (i % 6)) * progress)
+      const y = Math.round(start.y + camera.size * progress * (38 * progress - 34 - (i % 5) * 3))
+      c.fillStyle = '#612547'
+      c.fillRect(x - 2, y - 2, 13, 10)
+      c.fillStyle = i % 2 ? '#ffae45' : '#f66c38'
+      c.fillRect(x, y, 9, 5)
+    }
+    c.restore()
+  }
   c.save()
   c.translate(origin.x, origin.y)
   if (t < 0.35) {
