@@ -1,5 +1,5 @@
 import Phaser from 'phaser'
-import type { FxEvent, GameEvent, State } from '../../shared/contract'
+import type { FxEvent, GameEvent, Physics, State } from '../../shared/contract'
 import { preferences, sound } from '../sound'
 import room from '../art/bureau.png'
 import { GroundArt } from './ground'
@@ -10,8 +10,23 @@ import { drawPieces, type AimView } from './pieces'
 
 export interface SceneView extends AimView {
   state: State
+  physics?: Physics
   change?: GameEvent
   effect?: FxEvent
+}
+
+function animationName(flight: Flight | undefined, elapsed: number) {
+  if (!flight) return
+  const { kind, impact, damage } = flight.action
+  if (elapsed < 0) return kind
+  if (!impact) return
+  if (kind === 'pistol' && damage.length && elapsed < 165) return 'recoil'
+  if (
+    (kind === 'rocket' || kind === 'grenade') &&
+    flight.physics?.[kind].waveRadius &&
+    elapsed < flight.physics.waveMs
+  )
+    return 'wave'
 }
 
 export function mount(parent: HTMLElement, initial: SceneView, onPaint: (state: State) => void) {
@@ -45,16 +60,20 @@ export function mount(parent: HTMLElement, initial: SceneView, onPaint: (state: 
       if (!prev || prev.revision === next.state.revision) return
       const action = next.change?.data.action
       if (action && next.state.revision === prev.revision + 1) {
-        sound(action.kind)
         const fx = next.effect
+        const detonation = action.kind === 'grenade' && action.impact && !fx
+        if (!detonation) sound(action.kind)
+        else if (!preferences.motion) sound('impact')
+        const previousCamera = detonation ? this.flight?.overview : undefined
         this.flight = preferences.motion
           ? {
               previous: prev,
+              physics: next.physics,
               action,
               fx,
               start: time,
               hit: false,
-              overview: fx && shotViewport(prev, fx.points, action.kind === 'jump'),
+              overview: fx ? shotViewport(prev, fx.points, action.kind === 'jump') : previousCamera,
               contacts: fx && action.kind === 'grenade' ? contacts(prev.terrain!, fx) : undefined,
             }
           : undefined
@@ -103,7 +122,7 @@ export function mount(parent: HTMLElement, initial: SceneView, onPaint: (state: 
         }
         if (elapsed > 690) this.flight = undefined
       }
-      const animation = elapsed < 0 ? this.flight?.action.kind : undefined
+      const animation = animationName(this.flight, elapsed)
       if (animation !== parent.dataset.animation) {
         if (animation) parent.dataset.animation = animation
         else delete parent.dataset.animation

@@ -28,6 +28,7 @@ type View = {
   message?: SocialEvent
   change?: GameEvent
   effect?: FxEvent
+  fuseEnd?: number
 }
 
 function commandId() {
@@ -77,10 +78,21 @@ export class Link {
       if (state.rules.heartbeatMs !== this.pulseMs) this.schedule(state.rules.heartbeatMs)
       const isHost = state.phase === 'lobby' && state.host === this.view.session.seat
       const previous = this.view.state
+      const effect = this.fx?.revision === event?.revision ? this.fx : undefined
+      const action = event?.data.action
+      const sameResolution =
+        previous?.phase === 'resolving' && previous.resolutionUntil === state.resolutionUntil
+      const fuseEnd =
+        action?.kind === 'grenade' && !action.impact && effect
+          ? state.serverTime + effect.durationMs
+          : sameResolution && !action
+            ? this.view.fuseEnd
+            : undefined
       this.update({
         state,
         change: event,
-        effect: this.fx?.revision === event?.revision ? this.fx : undefined,
+        effect,
+        fuseEnd,
         privateCode: isHost ? this.view.privateCode : undefined,
         offset: state.serverTime - Date.now(),
       })

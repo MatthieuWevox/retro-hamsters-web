@@ -30,6 +30,11 @@ async function turns(first: Page, second: Page, count: number) {
   for (let turn = 0; turn < count; turn++) {
     const player = turn % 2 ? second : first
     await expect(player.getByTestId('active')).toContainText('À toi de jouer')
+    if (turn < 2) {
+      // S’écarter du rebord du terrier avant de subir le recul des deux balles.
+      const side = (await state(player)).turn!.seat === 1 ? 'droite' : 'gauche'
+      await action(player, () => click(player, 'Déplacer à ' + side))
+    }
     await click(player, 'Pistolet')
     await action(player, () => click(player, 'Tirer'))
   }

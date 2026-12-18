@@ -189,9 +189,12 @@ input:not([type='checkbox'], [type='range']) {
   top: 1em;
   font-size: 0.82rem;
 }
+.modal:has(.options) {
+  width: min(92vw, 550px);
+}
 .options {
   display: grid;
-  gap: 1em;
+  gap: 0.8em;
 }
 .badge {
   font: 700 1.12em var(--title);

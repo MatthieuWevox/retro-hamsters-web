@@ -69,21 +69,19 @@ export function Options({ spectator = false }: { spectator?: boolean }) {
       </dl>
       {!spectator && (
         <>
+          <p>Maintiens Tirer pour charger (1,5 s au maximum). Glisse hors du bouton pour annuler.</p>
           <p>
-            Maintiens aussi le bouton Tirer pour charger. Glisse hors du bouton pour annuler. La
-            puissance atteint son maximum en 1,5 s.
+            La dernière équipe en vie gagne. Tu as 10 balles. Chaque impact repousse la cible. Roquettes
+            et grenades sont illimitées. Le vent dévie la roquette. La grenade peut rouler jusqu’à la fin
+            du décompte.
           </p>
           <p>
-            La dernière équipe en vie gagne. L’équipe a 10 balles de pistolet. Roquettes et grenades sont
-            illimitées. Le vent dévie les roquettes. Les grenades rebondissent.
-          </p>
-          <p>
-            Dans un terrier intact, vise le plafond à 90° et charge la roquette à 100 %. Saute au tour
-            suivant. Un tir trop proche te blesse aussi.
+            Attention au souffle ! Une chute de 4 hauteurs de hamster ou plus te coûte des PV. Pour
+            sortir d’un terrier, tire à 90° à pleine puissance puis saute au tour suivant.
           </p>
         </>
       )}
-      <p>Choisis une équipe dans le bandeau des scores pour repérer ses hamsters.</p>
+      <p>Clique sur une équipe pour repérer ses hamsters.</p>
     </div>
   )
 }

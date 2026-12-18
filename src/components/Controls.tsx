@@ -7,9 +7,19 @@ import { Icon, Item } from './Icons'
 export type Aim = { direction: 'left' | 'right'; angle: number }
 type Weapon = keyof Player['inventory']
 const weapons = [
-  { kind: 'rocket', name: 'Lance-roquettes', label: 'Roquette', tip: 'Sensible au vent' },
-  { kind: 'grenade', name: 'Grenade', label: 'Grenade', tip: 'Rebondit sur le terrain' },
-  { kind: 'pistol', name: 'Pistolet', label: 'Pistolet', tip: 'Trajet rectiligne' },
+  {
+    kind: 'rocket',
+    name: 'Lance-roquettes',
+    label: 'Roquette',
+    tip: 'Explose au contact · sensible au vent',
+  },
+  {
+    kind: 'grenade',
+    name: 'Grenade',
+    label: 'Grenade',
+    tip: 'Rebondit, roule et explose en fin de mèche',
+  },
+  { kind: 'pistol', name: 'Pistolet', label: 'Pistolet', tip: 'Tir direct · repousse la cible' },
 ] as const
 
 type Props = {

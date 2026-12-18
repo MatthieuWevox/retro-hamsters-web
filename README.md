@@ -6,13 +6,13 @@ Jouer à deux, trois ou quatre dans une chambre informatique des années 90. Le 
 
 ## Déploiement HTTPS sur Scaleway
 
-Suivre le [guide du serveur](https://github.com/MatthieuWevox/retro-hamsters-server/blob/e5419e618eca6ea21671ea04bba61d5194dafffb/deploy/README.md) fourni avec l’archive de déploiement. Dans les deux dépôts voisins, exécuter `./deploy/scaleway` depuis le serveur. Caddy relaie l’interface, l’API publique et `/stream` vers la passerelle. Elle seule dialogue avec le moteur et Redis pour le compte des navigateurs. La même origine HTTPS sert le jeu et les événements WebSocket sécurisés.
+Suivre le [guide du serveur](https://github.com/MatthieuWevox/retro-hamsters-server/blob/main/deploy/README.md) fourni avec l’archive de déploiement. Dans les deux dépôts voisins, exécuter `./deploy/scaleway` depuis le serveur. Caddy relaie l’interface, l’API publique et `/stream` vers la passerelle. Elle seule dialogue avec le moteur et Redis pour le compte des navigateurs. La même origine HTTPS sert le jeu et les événements WebSocket sécurisés.
 
 Le [Dockerfile](Dockerfile) compile les ressources avec Node 24, puis installe la passerelle dans une image sans outils de développement. Phaser, React et les polices sont intégrés au client par Vite. Conserver les dépendances de développement pour compiler. La commande `npm run serve` utilise les fichiers déjà construits.
 
 ## Lancement
 
-Utiliser le serveur et les adaptateurs compatibles avec le protocole **2.0**. Cette révision change les commandes, les inventaires et la version des messages. Les sessions du protocole précédent ne sont pas reprises.
+Utiliser le serveur et les adaptateurs compatibles avec le protocole **2.1**. Le format des commandes et des messages V2 reste inchangé. La [minuterie de grenade](https://github.com/MatthieuWevox/retro-hamsters-protocol/blob/main/docs/PROTOCOLE-V2.md#souffle-recul-et-minuterie) produit deux rapports pendant la résolution du tir.
 
 Sur l’hôte, démarrer d’abord le [serveur de jeu](https://github.com/MatthieuWevox/retro-hamsters-server) de la même version avec `docker compose up --build` dans son propre dossier. Attendre la réponse `{"ok":true}` de [sa sonde](http://127.0.0.1:3100/health/ready).
 
@@ -36,6 +36,15 @@ npm start
 3. Choisir la couleur de son équipe. Le créateur règle l’effectif commun (1 à 4), la carte et l’accès spectateur. Toute modification de taille ou d’effectif remet les confirmations à zéro. Tous les joueurs choisissent **Je suis prêt**, puis le créateur **Lancer la partie**.
 4. La flèche jaune marque le hamster actif. Chaque étiquette indique le numéro d’équipe puis le numéro de hamster. Un tour dure 60 secondes. Sélectionner l’objet et viser en cliquant sur le terrain ou en réglant l’angle. Pour la roquette ou la grenade, maintenir **Espace** ou le bouton **Tirer**, puis relâcher. Le **lance-roquettes** est sélectionné au début de chaque tour. Les roquettes et grenades sont illimitées. L’équipe partage **10 balles** de pistolet. Un tir au pistolet accepté dépense une balle, même s’il manque sa cible. Un tir accepté clôt le tour. **Passer** le termine sans tir.
 5. Pour une première manche courte, choisir **Petite** et **1** hamster. Avancer vers le centre avec les flèches. Le vent dévie les roquettes. Les grenades rebondissent deux fois au maximum. Seules les roquettes creusent le sol. La dernière équipe vivante gagne.
+
+**Tirer et se protéger**
+
+- La **roquette** explose dès l’impact. Son souffle peut projeter le tireur comme ses adversaires, jusqu’à 14 cellules de rayon par défaut. Les dégâts peuvent porter plus loin.
+- La **grenade** rebondit sur le terrain et sur les hamsters, roule et finit par s’immobiliser. Son compteur démarre au lancer, même si elle reste en l’air. Elle explose après 3 secondes sur la carte, avec un souffle de 11 cellules. Si elle sort du plateau, elle disparaît. Le bandeau affiche le décompte même quand les animations sont coupées.
+- La balle du **pistolet** repousse uniquement sa cible, jusqu’à 3 cellules. Attention au bord des falaises.
+- Une chute de **4 hauteurs** de hamster (32 cellules) coûte 5 PV. Chaque demi-hauteur complète en plus coûte encore 5 PV. Seul le dénivelé entre le départ et l’arrivée compte. Le saut à plat reste sans danger.
+
+Les paramètres ci-dessus sont ceux du catalogue initial. La passerelle expose la lecture de `GET /api/v2/physics`. Le serveur décide de chaque position et de chaque perte de PV. Si la trajectoire manque après une reconnexion, le client applique l’état courant et attend la suite du tour.
 
 **Sortir d’un terrier** — Un hamster peut commencer enfermé sous terre. Depuis la position de départ, viser le plafond à 90° et maintenir **Espace** jusqu’à 100 %. Au relâchement, la roquette ouvre le toit sans blesser le hamster et le tour se termine. Lorsque ce hamster rejoue, sauter vers un rebord libre avec **Maj + ←** ou **Maj + →**. Il peut encore jouer après le saut. Attention aux parois proches, le souffle peut blesser le tireur.
 
@@ -97,7 +106,7 @@ CAPTURES=/tmp/retro-hamsters npm run test:e2e -- duel
 CAPTURES=/tmp/retro-hamsters npm run test:e2e -- charge.spec.ts display.spec.ts
 ```
 
-Pour vérifier le scénario avec terrier, démarrer une pile de recette avec `GAME_SEED=5 docker compose up --build` et la probabilité par défaut de 30 %. Exécuter `RH_EXPECT_BURROW=1 CAPTURES=/tmp/retro-hamsters npm run test:e2e -- arsenal`. Ces tests contrôlent le retour à la surface, les animations sur plusieurs écrans, les réserves et la reprise de session.
+Pour vérifier le scénario avec terrier, démarrer une pile de recette avec `GAME_SEED=5 docker compose up --build` et la probabilité par défaut de 30 %. Exécuter `RH_EXPECT_BURROW=1 CAPTURES=/tmp/retro-hamsters npm run test:e2e -- arsenal`. Ces tests contrôlent le retour à la surface, le souffle, la minuterie sur trois écrans, les réserves et la reprise de session pendant la mèche.
 
 `WEB_URL` change l’origine testée. `RH_PEER_WEB_URL` permet au second navigateur du duel de prendre une autre adresse. `RH_PEER_WS` permet de piloter un second Chromium déjà lancé par un serveur Playwright de même version, via une connexion de contrôle privée. En l’absence de ces variables, les deux navigateurs sont lancés localement. Les captures sont facultatives, sans trace ni vidéo des formulaires remplis.
 

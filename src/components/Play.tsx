@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
-import type { Player, State } from '../../shared/contract'
+import { physicsSettings } from '../net/http'
+import type { Physics, Player, State } from '../../shared/contract'
 import type { Link, LinkView } from '../net/link'
 import type { mount, SceneView } from '../game/scene'
 import { aimAt, height, selected, type Focus, width } from '../game/coordinates'
@@ -61,14 +62,30 @@ function Stage({
   )
 }
 
-function Timer({ state, offset }: { state: State; offset: number }) {
+function Timer({ state, offset, fuseEnd }: { state: State; offset: number; fuseEnd?: number }) {
   const [, paint] = useState(0)
   useEffect(() => {
-    if (state.phase !== 'playing') return
+    if (state.phase !== 'playing' && !fuseEnd) return
     const timer = setInterval(() => paint((x) => x + 1), 200)
     return () => clearInterval(timer)
-  }, [state.phase])
+  }, [state.phase, fuseEnd])
   const turn = state.turn!
+  if (fuseEnd && fuseEnd > Date.now() + offset) {
+    const seconds = Math.max(0, Math.ceil((fuseEnd - Date.now() - offset) / 1000))
+    return (
+      <div
+        className={'clock-box hud-box' + (seconds <= 1 ? ' urgent' : '')}
+        role="timer"
+        aria-label="Mèche de la grenade"
+      >
+        <span>
+          <Icon name="clock" />
+          <strong>{seconds} s</strong>
+        </span>
+        <small>Grenade</small>
+      </div>
+    )
+  }
   if (state.result) {
     const sec = Math.floor(state.elapsedMs / 1000)
     return (
@@ -222,6 +239,19 @@ export function Play({
   const turn = state.turn!
   const team = state.players.find((p) => p.seat === turn.seat)!
   const active = selected(state)!
+  const [physics, setPhysics] = useState<Physics>()
+  useEffect(() => {
+    let current = true
+    // Le contrat V2 permet de jouer même si les paramètres visuels manquent.
+    void physicsSettings()
+      .then((value) => {
+        if (current) setPhysics(value)
+      })
+      .catch(() => {})
+    return () => {
+      current = false
+    }
+  }, [])
   // Pendant le vol, les PV du bandeau doivent rester ceux des personnages à l'écran.
   // Le temps, le stock et les autorisations suivent immédiatement la décision du serveur.
   const [painted, setPainted] = useState(state)
@@ -280,6 +310,7 @@ export function Play({
           : 'Tour adverse'
   const scene = {
     state,
+    physics,
     ...aim,
     weapon,
     focus,
@@ -311,7 +342,7 @@ export function Play({
             </div>
           </div>
           <div className="conditions">
-            <Timer state={state} offset={view.offset} />
+            <Timer state={state} offset={view.offset} fuseEnd={view.fuseEnd} />
             <div className="wind hud-box">
               <span>
                 <Icon name="wind" reverse={turn.wind < 0} />
